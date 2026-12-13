@@ -17,6 +17,9 @@ export function fmt(n: number): string {
 
 export function lastName(name: string): string {
   const parts = name.split(' ');
+  if (parts.length > 1 && /^(Júnior|Jr\.?)$/.test(parts[parts.length - 1])) return name;
+  if (name === 'Son Heung-min') return 'Son';
+  if (name === 'Kim Min-jae') return 'Kim';
   return parts.length > 1 ? parts.slice(1).join(' ') : name;
 }
 export function firstName(name: string): string {
@@ -124,7 +127,7 @@ export function card(p: Player, o: CardOpts = {}): string {
       <div class="art-wrap">${playerArt(p, o.kit ?? clubKit())}</div>
       <div class="band">
         <div class="nm">${esc(lastName(p.name))}</div>
-        ${size !== 'sm' ? `<div class="sub"><span>${esc(firstName(p.name))}</span><span>Niv ${p.level}</span></div>` : ''}
+        ${size !== 'sm' ? `<div class="sub"><span>${p.nation ? esc(p.nation) : esc(firstName(p.name))}</span><span>Niv ${p.level}</span></div>` : ''}
         ${showStats ? `<div class="stats">${STAT_KEYS.map((k) => `<div><b>${p.stats[k]}</b><small>${STAT_SHORT[k]}</small></div>`).join('')}</div>` : ''}
       </div>
     </div>

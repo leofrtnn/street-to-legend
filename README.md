@@ -63,7 +63,7 @@ Pour viser un côté du but, oriente le joystick au moment du tir. Le coéquipie
 
 Style éditorial sportif, lumineux : fond blanc cassé, vert pelouse et vert profond, bleu ciel, corail, jaune pour les récompenses. Typographies Barlow Condensed (titres, chiffres) et Barlow (texte), embarquées dans le jeu.
 
-- **Cartes joueurs** : illustrations vectorielles originales générées pour chaque joueur (pose selon le poste, coupe de cheveux, morphologie, motif de maillot, crampons). Chaque rareté a son motif : commun (terrain crème), rare (rayures bleu ciel), épique (points corail), légendaire (rayons dorés + reflet animé).
+- **Cartes joueurs** : de vrais footballeurs (environ 180, du Quartier aux légendes : Mbappé, Haaland, Yamal, Bellingham…). Chaque carte montre un portrait dessiné du joueur (teint, coupe et couleur de cheveux, barbe), sa nation et sa note. La rareté suit le niveau réel : les plus grandes stars sont légendaires. Les noms sont dans `src/data/realPlayers.ts`. Chaque rareté a son motif : commun (terrain crème), rare (rayures bleu ciel), épique (points corail), légendaire (rayons dorés + reflet animé).
 - **Navigation** : 4 onglets en bas : Accueil, Équipe, Collection, Progression.
   - *Accueil* : puissance de l'équipe, prochain match et ses récompenses, bouton Jouer, bonus du jour, joueurs améliorables, objectifs proches.
   - *Équipe* : composition sur le terrain, remplaçants, fiche joueur, entraînement.
@@ -82,6 +82,7 @@ src/
     progression.ts        récompenses, XP, améliorations, recrutement, objectifs, bonus quotidien
   data/
     players.ts            raretés, génération de joueurs, calcul de la note, coûts
+    realPlayers.ts        base des vrais joueurs (poste, nation, rareté, apparence du portrait)
     world.ts              étapes, adversaires, effectifs IA, classement
   game/
     MatchScene.ts         gameplay : physique du ballon, IA, tacles, arrêts, buts, HUD, contrôles tactiles

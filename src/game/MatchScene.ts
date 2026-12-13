@@ -29,7 +29,7 @@ export interface MatchConfig {
 type Team = 0 | 1;
 
 const SKINS = [0xf6d2b5, 0xe8b48f, 0xc98e64, 0xa56b43, 0x7a4a2a, 0x553220];
-const HAIRS = [0x1a1a1a, 0x4a2c17, 0x8a5a2b, 0xe2c26b, 0xb33a1f];
+const HAIRS = [0x1e1a17, 0x4a2c17, 0x8a5a2b, 0xe0b65a, 0xb33a1f, 0xd8d2c8, 0xf2e2a0];
 
 /** Formation home spots: x fraction, u = progress from own goal (0) to opponent goal (1). */
 const HOME: [number, number][] = [
@@ -223,7 +223,7 @@ export class MatchScene extends Phaser.Scene {
     const feetL = this.add.circle(10, -7, 4.5, 0x14161e);
     const feetR = this.add.circle(10, 7, 4.5, 0x14161e);
     const body = this.add.image(-1, 0, f.isGK ? `gk${f.team}` : `body${f.team}`);
-    const hair = this.add.circle(1, 0, 9, HAIRS[f.p.look.hairColor % HAIRS.length]);
+    const hair = this.add.circle(1, 0, 9, f.p.look.hair === 4 ? SKINS[f.p.look.skin % SKINS.length] : HAIRS[f.p.look.hairColor % HAIRS.length]);
     const face = this.add.circle(5, 0, 6, SKINS[f.p.look.skin % SKINS.length]);
     c.add([shadow, feetL, feetR, body, hair, face]);
     f.container = c;

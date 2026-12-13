@@ -16,6 +16,7 @@ export interface Look {
   skin: number; // index into skin palette
   hair: number; // hair style index
   hairColor: number;
+  beard?: number;
 }
 
 export interface Player {
@@ -29,6 +30,7 @@ export interface Player {
   number: number;
   stats: Stats;
   look: Look;
+  nation?: string;
   goals: number;
   matches: number;
 }

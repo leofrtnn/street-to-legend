@@ -5,6 +5,7 @@ import {
   MAX_LEVEL, RARITY_INFO, createPlayer, mulberry32, randomName, playerOverall, upgradeCost, xpForLevel,
 } from '../data/players';
 import { ALL_OPPONENTS, STAGES, getOpponent } from '../data/world';
+import { realize } from '../data/realPlayers';
 
 // ---------------- Ratings ----------------
 export function teamRating(players: Player[] = lineupPlayers()): number {
@@ -249,7 +250,7 @@ export function recruit(packId: string): Player | string {
   let player!: Player;
   update((st) => {
     st.coins -= pack.cost;
-    player = createPlayer({ id: `p${st.nextId++}`, rng, rarity, pos, target });
+    player = realize(createPlayer({ id: `p${st.nextId++}`, rng, rarity, pos, target }), rng, new Set(st.squad.map((x) => x.name)));
     st.squad.push(player);
     st.stats.recruits++;
   });
@@ -430,9 +431,9 @@ function generateMarket(st: GameState): Player[] {
     const target = Math.min(info.cap - 4, info.min + rng() * (info.max - info.min) + Math.min(stage, 5) * 2);
     // One of each position first, then random.
     const pos = i < positions.length ? positions[i] : positions[Math.floor(rng() * positions.length)];
-    const p = createPlayer({ id: `m${st.nextId++}`, rng, rarity, pos, target });
-    const taken = new Set([...st.squad, ...list].map((x) => x.name));
-    for (let k = 0; k < 8 && taken.has(p.name); k++) p.name = randomName(rng);
+    const names = new Set([...st.squad, ...list].map((x) => x.name));
+    const p = realize(createPlayer({ id: `m${st.nextId++}`, rng, rarity, pos, target }), rng, new Set(names));
+    for (let k = 0; k < 8 && names.has(p.name); k++) p.name = randomName(rng);
     list.push(p);
   }
   return list;

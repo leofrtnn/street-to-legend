@@ -1,8 +1,9 @@
 import { registerScreen } from '../app';
-import { esc, toast, confetti, kitFrom } from '../components';
-import { crestSvg, hexOf, playerArt } from '../art';
+import { card, esc, toast, confetti, kitFrom } from '../components';
+import { crestSvg, hexOf } from '../art';
 import { newGame } from '../../core/state';
 import { createPlayer, mulberry32 } from '../../data/players';
+import { REAL_PLAYERS, makeReal } from '../../data/realPlayers';
 import { sfx } from '../../game/sound';
 
 const COLORS: [number, number][] = [
@@ -14,14 +15,17 @@ registerScreen('onboarding', (ctx) => {
   let sel = 0;
   let name = '';
   const rng = mulberry32(42);
-  const demo = (['ATT', 'MID', 'GK'] as const).map((pos, i) => createPlayer({ id: `demo${i * 7 + 3}`, rng, rarity: 'rare', pos }));
+  const demo = ['Jude Bellingham', 'Kylian Mbappé', 'Erling Haaland'].map((n, i) => {
+    const rp = REAL_PLAYERS.find((x) => x.name === n)!;
+    return makeReal(createPlayer({ id: `demo${i}`, rng, rarity: rp.rarity, pos: rp.pos }), rp, rng);
+  });
 
   const draw = () => {
     const [c1, c2] = COLORS[sel];
     const kit = kitFrom(c1, c2);
     ctx.root.innerHTML = `<div class="onb">
       <div class="wordmark"><div class="w1">STREET TO</div><div class="w2">LEGE<span>N</span>D</div></div>
-      <div class="onb-art">${demo.map((p) => `<div class="fig">${playerArt(p, kit)}</div>`).join('')}</div>
+      <div class="onb-art">${demo.map((p) => `<div class="fig">${card(p, { size: 'md', kit })}</div>`).join('')}</div>
       <p class="t-body center" style="margin-bottom:22px">Du city stade à la Coupe du monde.<br>Monte ton club, collectionne tes joueurs.</p>
       <div class="panel">
         <div class="row" style="gap:14px;align-items:flex-end">
