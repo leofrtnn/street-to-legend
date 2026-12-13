@@ -437,3 +437,63 @@ button.pc:active { transform: scale(0.96) rotate(-1deg); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------------- Match simulation ---------------- */
+.sim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: var(--paper); animation: fadeIn 0.25s ease both; }
+.sim .scr { padding-top: calc(env(safe-area-inset-top) + 16px); padding-bottom: 110px; }
+.sim-board { display: flex; align-items: center; gap: 8px; margin: 10px 0 12px; padding: 14px 12px; background: var(--white); border-radius: 24px; border: 2px solid var(--line); }
+.sim-board .side { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.sim-board .side svg { width: 48px; height: 54px; }
+.sim-board .side span { font-family: var(--display); font-weight: 800; font-size: 15px; text-transform: uppercase; text-align: center; line-height: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sim-board .mid { text-align: center; flex: none; }
+.sim-board .sc { font-family: var(--display); font-weight: 800; font-style: italic; font-size: 54px; line-height: 0.9; display: flex; gap: 8px; align-items: center; justify-content: center; }
+.sim-board .sc i { color: var(--ink-3); font-style: normal; }
+.sim-board .sc span { display: inline-block; min-width: 0.6em; }
+.sim-board .sc span.pop { animation: scorePop 0.9s var(--ease); }
+@keyframes scorePop { 0% { transform: scale(1); } 30% { transform: scale(1.6); color: var(--coral); } 70% { color: var(--coral); } 100% { transform: scale(1); } }
+.sim-board .clock { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 99px; background: var(--deep); color: #fff; font-family: var(--display); font-weight: 800; font-size: 17px; min-width: 52px; }
+.sim-time { margin-bottom: 12px; }
+.sim-time i { transition: none !important; animation: none !important; }
+.sim-pitch { position: relative; height: 150px; border-radius: 22px; overflow: hidden; background: repeating-linear-gradient(90deg, #3DAA52 0 36px, #36A04B 36px 72px); border: 2px solid var(--grass-d); }
+.sim-pitch::before { content: ''; position: absolute; top: 10px; right: 10px; bottom: 10px; left: 10px; border: 2px solid rgba(255,255,255,0.75); border-radius: 6px; }
+.sim-pitch .half-line { position: absolute; top: 10px; bottom: 10px; left: 50%; border-left: 2px solid rgba(255,255,255,0.75); }
+.sim-pitch .circle { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,0.75); border-radius: 50%; }
+.sim-pitch .box { position: absolute; top: 32%; height: 36%; width: 34px; border: 2px solid rgba(255,255,255,0.75); }
+.sim-pitch .box.l { left: 10px; border-left: 0; }
+.sim-pitch .box.r { right: 10px; border-right: 0; }
+.sim-pitch .ball { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); box-shadow: 0 3px 0 rgba(16,41,31,0.25); left: 50%; top: 50%; }
+.sim-pitch .flash { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font-family: var(--display); font-weight: 900; font-style: italic; font-size: 64px; color: var(--sun); -webkit-text-stroke: 3px var(--ink); opacity: 0; pointer-events: none; }
+.sim-pitch .flash.on { animation: goalFlash 1.3s var(--ease) both; }
+.sim-pitch .flash.them { color: var(--white); }
+@keyframes goalFlash { 0% { opacity: 0; transform: scale(0.4) rotate(-8deg); } 25% { opacity: 1; transform: scale(1.1) rotate(-4deg); } 80% { opacity: 1; transform: scale(1) rotate(-4deg); } 100% { opacity: 0; transform: scale(1.2) rotate(-4deg); } }
+.sim-stats { margin-top: 12px; padding: 12px 16px; background: var(--white); border-radius: 20px; border: 2px solid var(--line); }
+.sim-stats b { font-family: var(--display); font-weight: 800; font-size: 20px; min-width: 44px; }
+.sim-stats .row b:last-child { text-align: right; }
+.sim-stats .poss { height: 10px; border-radius: 99px; background: var(--coral); overflow: hidden; margin-top: 6px; }
+.sim-stats .poss i { display: block; height: 100%; background: var(--grass); border-right: 2px solid var(--white); }
+.feed { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.ev { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--white); border-radius: 16px; border: 2px solid var(--line); font-size: 15px; line-height: 1.25; }
+.ev.in { animation: evIn 0.35s var(--ease) both; }
+@keyframes evIn { from { opacity: 0; transform: translateY(-10px) scale(0.97); } }
+.ev .min { font-family: var(--display); font-weight: 800; font-size: 16px; color: var(--ink-2); min-width: 30px; }
+.ev .ico { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); }
+.ev .ico svg { width: 18px; height: 18px; }
+.ev .tx { flex: 1; min-width: 0; }
+.ev .tx small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.ev.us .ico { background: #DDF1E1; color: var(--grass-d); }
+.ev.them .ico { background: #FFE3DB; color: var(--coral-d); }
+.ev.goal-us { background: var(--grass); border-color: var(--grass-d); color: #fff; }
+.ev.goal-us .min, .ev.goal-us small { color: rgba(255,255,255,0.85); }
+.ev.goal-us .ico { background: #fff; color: var(--grass-d); }
+.ev.goal-them { background: #FFE3DB; border-color: #FFC7B8; }
+.ev.goal-them .ico { background: var(--coral); color: #fff; }
+.ev.neutral { background: var(--paper-2); }
+.ev.mvp { background: var(--sun); border-color: #E0A500; }
+.ev.mvp .ico { background: #fff; color: #A66F00; }
+.ycard { display: block; width: 12px; height: 16px; border-radius: 2px; background: var(--sun); border: 1.5px solid var(--ink); }
+.mvp-panel > svg { width: 30px; height: 30px; color: #E0A500; flex: none; }
+.mvp-panel .head { width: 54px; height: 54px; border-radius: 16px; overflow: hidden; flex: none; background: var(--bg); border: 2px solid rgba(16,41,31,0.12); }
+.mvp-panel .head svg { width: 100%; height: 100%; }
+@keyframes fadeIn { from { opacity: 0; } }
+.sim { display: flex; justify-content: center; }
+.sim .sticky-actions { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; margin: 0; padding: 18px 18px calc(18px + var(--safe-bottom)); z-index: 3; }

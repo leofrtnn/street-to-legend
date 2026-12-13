@@ -40,13 +40,13 @@ export function openPrematch(opId: string): void {
       ${firstWin ? `<span class="chip sun">+${op.coins} 1re victoire</span>` : ''}
       <span class="chip sky">+${op.xp} XP</span>
     </div>
-    ${rookie ? `<div class="panel mt16"><div class="t-label" style="margin-bottom:10px">Commandes</div><div class="howto">
+    ${rookie && s.settings.manualPlay ? `<div class="panel mt16"><div class="t-label" style="margin-bottom:10px">Commandes</div><div class="howto">
       <span class="k" style="background:var(--paper-2)">Pouce gauche</span><span>Glisse pour courir</span>
       <span class="k" style="background:var(--coral);color:#fff">Tir</span><span>Frappe. Oriente le pouce pour viser un côté.</span>
       <span class="k" style="background:var(--grass);color:#fff">Passe</span><span>Vers le coéquipier entouré de bleu</span>
       <span class="k" style="background:var(--paper-2)">Sans ballon</span><span>Tacle et Changer de joueur</span>
     </div></div>` : `<p class="t-small mt12">Gagne par 1, 2 ou 3 buts d'écart pour 1 à 3 étoiles.</p>`}
-    <div class="sticky-actions"><button class="btn" data-close>Retour</button><button class="btn coral big" data-kickoff style="flex:2">${ICON.play} Coup d'envoi</button></div>
+    <div class="sticky-actions"><button class="btn" data-close>Retour</button><button class="btn coral big" data-kickoff style="flex:2">${ICON.play} ${s.settings.manualPlay ? 'Coup d\'envoi' : 'Lancer le match'}</button></div>
   `);
   m.el.querySelector('[data-kickoff]')!.addEventListener('click', () => {
     m.close();

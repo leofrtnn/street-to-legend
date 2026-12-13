@@ -40,7 +40,7 @@ La CLI Capacitor 7 demande Node.js 20 ou plus récent.
 
 ## Boucle de jeu
 
-1. **Jouer** : un vrai match de football 5 contre 5 en vue de dessus (90 à 120 s).
+1. **Lancer un match** : il est simulé et se regarde en accéléré (score, minutes, occasions, arrêts, buteurs, homme du match), environ 13 s, avec vitesse réglable et « Passer à la fin ». Le résultat dépend des notes et des stats de ta composition. Pour jouer toi-même (match 5 contre 5 en vue de dessus), active « Jouer les matchs moi-même » dans les réglages.
 2. **Gagner** des pièces (victoire, buts, clean sheet, bonus de 1re victoire) et de l'XP.
 3. **Améliorer** : chaque stat +1 contre des pièces, ou avec les points d'entraînement gagnés en montant de niveau (+4 par niveau). Les remplaçants gagnent aussi 50 % de l'XP.
 4. **Recruter** des joueurs plus rares (plafond 60 / 76 / 90 / 99 selon la rareté) : au **Mercato** (4 joueurs au choix, renouvelés toutes les 2 h ou contre des pièces) ou via 4 recruteurs aléatoires. Effectif jusqu'à 20 joueurs.
@@ -48,7 +48,7 @@ La CLI Capacitor 7 demande Node.js 20 ou plus récent.
 
 Six étapes de 4 adversaires chacune (notes de 14 à 90, environ 130 à 175 matchs pour devenir champion du monde) (le 4e est un boss) : Quartier → Terrains locaux → Régional → National → Europe → Monde. Chaque étape a son terrain (bitume, pelouse de quartier, stades, nocturne…), des adversaires plus forts et de meilleures récompenses. Il y a aussi des objectifs à récupérer, un bonus quotidien avec série et un classement mondial.
 
-## Contrôles du match
+## Contrôles du match (mode « Jouer les matchs moi-même »)
 
 | Action | Tactile | Clavier |
 | --- | --- | --- |
@@ -79,6 +79,7 @@ src/
   core/
     types.ts              modèles (Player, GameState, …)
     state.ts              état global + sauvegarde automatique (localStorage)
+    simulate.ts           simulation des matchs (buts, buteurs, occasions, homme du match)
     progression.ts        récompenses, XP, améliorations, recrutement, objectifs, bonus quotidien
   data/
     players.ts            raretés, génération de joueurs, calcul de la note, coûts
@@ -94,7 +95,8 @@ src/
     app.ts                routeur, barre du haut, barre d'onglets, réglages
     art.ts                illustrations vectorielles des joueurs, écussons, packs
     components.ts         cartes joueur, icônes, feuilles (sheets), toasts, compteurs, confettis
-    match.ts              lancement d'un match, pause, fin de match
+    match.ts              lancement d'un match (simulé ou joué), pause, fin de match
+    sim.ts                écran de simulation animé
     styles.css            design system
     screens/              accueil, avant-match, équipe + fiche joueur, entraînement,
                           collection (cartes, Mercato, packs), progression, résultat, création du club

@@ -1,13 +1,15 @@
 import type { RewardSummary } from '../../core/progression';
+import type { Player } from '../../core/types';
+import { findPlayer } from '../../core/state';
 import { nextOpponent, teamRating, TRAIN_POINTS_PER_LEVEL, upgradeOptions } from '../../core/progression';
 
 import { getOpponent } from '../../data/world';
 import { go, goTab } from '../app';
-import { ICON, coin, confetti, countUp, crest, esc, myCrest, starSvg } from '../components';
+import { ICON, coin, confetti, countUp, crest, esc, head, myCrest, starSvg } from '../components';
 import { sfx } from '../../game/sound';
 import { playMatch } from '../match';
 
-export function renderResult(opId: string, gf: number, ga: number, r: RewardSummary): void {
+export function renderResult(opId: string, gf: number, ga: number, r: RewardSummary, mvp: Player | null = null): void {
   const op = getOpponent(opId)!;
   const next = nextOpponent();
   const label = r.outcome === 'win' ? 'Victoire' : r.outcome === 'draw' ? 'Match nul' : 'Défaite';
@@ -24,6 +26,7 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       <div class="t-small">${r.stars > 0 ? (r.newStars ? 'Nouveau record d\'étoiles' : '') : r.outcome === 'win' ? '' : 'Gagne pour décrocher des étoiles'}</div>
     </div>
 
+    ${mvp && findPlayer(mvp.id) ? `<div class="panel row mvp-panel" style="margin-bottom:14px">${head(findPlayer(mvp.id)!)}<div class="grow"><div class="t-label">Homme du match</div><div class="t-h2">${esc(mvp.name)}</div></div>${ICON.trophy}</div>` : ''}
     <div class="panel">
       <div class="t-label" style="margin-bottom:4px">Récompenses</div>
       ${r.coinsBreakdown.map((b) => `<div class="reward-line"><span>${b.label}</span><b>${coin(true)} ${b.value}</b></div>`).join('') || '<div class="reward-line"><span>Match abandonné</span><b>0</b></div>'}

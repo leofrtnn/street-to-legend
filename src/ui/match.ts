@@ -7,6 +7,10 @@ import { go } from './app';
 import { esc, sheet } from './components';
 import { initialsOf as initials } from './art';
 import { renderResult } from './screens/result';
+import { simulateMatch } from '../core/simulate';
+import { mulberry32 } from '../data/players';
+import { runSimulation } from './sim';
+import type { Player } from '../core/types';
 
 let active: { pause: (v: boolean) => void; destroy: () => void } | null = null;
 let pauseModal: { close: () => void } | null = null;
@@ -15,6 +19,14 @@ export function playMatch(opId: string): void {
   const op = getOpponent(opId);
   if (!op) return;
   const s = getState();
+  if (!s.settings.manualPlay) {
+    const result = simulateMatch(lineupPlayers(), opponentSquad(op), mulberry32((Date.now() ^ (s.nextId * 2654435761)) >>> 0));
+    runSimulation(op, result, () => {
+      const summary = applyMatchResult({ opponentId: op.id, goalsFor: result.goalsFor, goalsAgainst: result.goalsAgainst, scorers: result.scorers, forfeit: false });
+      showResult(opId, result.goalsFor, result.goalsAgainst, summary, result.mvp);
+    });
+    return;
+  }
   const stage = STAGES[op.stageIndex];
   const root = document.getElementById('game-root')!;
   const app = document.getElementById('app')!;
@@ -73,8 +85,8 @@ export function playMatch(opId: string): void {
   });
 }
 
-function showResult(opId: string, gf: number, ga: number, summary: RewardSummary): void {
+function showResult(opId: string, gf: number, ga: number, summary: RewardSummary, mvp: Player | null = null): void {
   go({ name: 'home' }, false);
-  renderResult(opId, gf, ga, summary);
+  renderResult(opId, gf, ga, summary, mvp);
   if (summary.outcome === 'win') sfx.win(); else if (summary.outcome === 'loss') sfx.lose();
 }

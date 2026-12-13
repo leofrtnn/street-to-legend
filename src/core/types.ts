@@ -64,7 +64,7 @@ export interface GameState {
   claimedMissions: string[];
   lastDaily: string;
   dailyStreak: number;
-  settings: { sound: boolean; vibration: boolean };
+  settings: { sound: boolean; vibration: boolean; manualPlay?: boolean };
   nextId: number;
   market: { players: Player[]; refreshedAt: number };
 }

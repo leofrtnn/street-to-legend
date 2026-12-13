@@ -150,16 +150,16 @@ function bindChrome(): void {
 function openSettings(): void {
   sfx.click();
   const s = getState();
-  const row = (k: 'sound' | 'vibration', label: string) =>
+  const row = (k: 'sound' | 'vibration' | 'manualPlay', label: string) =>
     `<div class="row" style="justify-content:space-between;padding:14px 0;border-bottom:2px solid var(--line)"><b style="font-size:17px">${label}</b><button class="switch ${s.settings[k] ? 'on' : ''}" data-set="${k}" aria-label="${label}"></button></div>`;
   const m = sheet(`<h2 class="t-title">Réglages</h2>
-    <div class="panel" style="padding:0 16px">${row('sound', 'Sons')}${row('vibration', 'Vibrations')}</div>
+    <div class="panel" style="padding:0 16px">${row('sound', 'Sons')}${row('vibration', 'Vibrations')}${row('manualPlay', 'Jouer les matchs moi-même')}</div>
     <p class="t-small mt12">La progression est sauvegardée automatiquement sur cet appareil après chaque action.</p>
     <button class="btn block mt16" data-reset style="color:var(--coral-d)">Recommencer une partie</button>
     <button class="btn grass block mt12" data-close>Fermer</button>`);
   m.el.querySelectorAll<HTMLElement>('[data-set]').forEach((b) =>
     b.addEventListener('click', () => {
-      const k = b.dataset.set as 'sound' | 'vibration';
+      const k = b.dataset.set as 'sound' | 'vibration' | 'manualPlay';
       update((st) => { st.settings[k] = !st.settings[k]; });
       b.classList.toggle('on', getState().settings[k]);
       if (k === 'sound') setSoundEnabled(getState().settings.sound);
