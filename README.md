@@ -53,11 +53,23 @@ Six étapes de 4 adversaires chacune (notes de 14 à 90, environ 130 à 175 matc
 | Action | Tactile | Clavier |
 | --- | --- | --- |
 | Courir | Joystick flottant (moitié gauche de l'écran) | Flèches / ZQSD / WASD |
-| Tir (avec ballon) / Tacle (sans ballon) | Bouton vert | Espace ou K |
-| Passe (avec ballon) / Changer de joueur (sans) | Bouton bleu | E ou J |
+| Tir (avec ballon) / Tacle (sans ballon) | Bouton corail | Espace ou K |
+| Passe (avec ballon) / Changer de joueur (sans) | Bouton vert | E ou J |
 | Pause | Bouton ‖ | Échap |
 
-Pour viser un côté du but, oriente le joystick au moment du tir. Le coéquipier entouré de bleu est celui qui recevra la passe.
+Pour viser un côté du but, oriente le joystick au moment du tir. Le coéquipier entouré de bleu ciel est celui qui recevra la passe.
+
+## Direction artistique
+
+Style éditorial sportif, lumineux : fond blanc cassé, vert pelouse et vert profond, bleu ciel, corail, jaune pour les récompenses. Typographies Barlow Condensed (titres, chiffres) et Barlow (texte), embarquées dans le jeu.
+
+- **Cartes joueurs** : illustrations vectorielles originales générées pour chaque joueur (pose selon le poste, coupe de cheveux, morphologie, motif de maillot, crampons). Chaque rareté a son motif : commun (terrain crème), rare (rayures bleu ciel), épique (points corail), légendaire (rayons dorés + reflet animé).
+- **Navigation** : 4 onglets en bas : Accueil, Équipe, Collection, Progression.
+  - *Accueil* : puissance de l'équipe, prochain match et ses récompenses, bouton Jouer, bonus du jour, joueurs améliorables, objectifs proches.
+  - *Équipe* : composition sur le terrain, remplaçants, fiche joueur, entraînement.
+  - *Collection* : mes cartes (filtre par rareté), Mercato, packs de recrutement avec ouverture animée.
+  - *Progression* : parcours des 6 étapes, objectifs, classement mondial.
+- **Animations** : transitions d'écrans, ouverture de packs et retournement de carte, compteurs de pièces animés, étoiles et confettis après une victoire, retour visuel et vibration sur les boutons.
 
 ## Structure
 
@@ -79,14 +91,15 @@ src/
     launch.ts             création / destruction de l'instance Phaser
   ui/
     app.ts                routeur, barre du haut, barre d'onglets, réglages
-    components.ts         avatars SVG, cartes joueur, modales, toasts, icônes
+    art.ts                illustrations vectorielles des joueurs, écussons, packs
+    components.ts         cartes joueur, icônes, feuilles (sheets), toasts, compteurs, confettis
     match.ts              lancement d'un match, pause, fin de match
     styles.css            design system
-    screens/              accueil, équipe, fiche joueur, entraînement, recrutement,
-                          compétitions, résultat, classement, création du club
+    screens/              accueil, avant-match, équipe + fiche joueur, entraînement,
+                          collection (cartes, Mercato, packs), progression, résultat, création du club
 ```
 
-Tous les graphismes sont générés par le code (textures Phaser, avatars SVG) : le jeu n'a besoin d'aucun fichier image ou son externe.
+Tous les graphismes sont générés par le code (textures Phaser, illustrations SVG) : le jeu n'a besoin d'aucun fichier image ou son externe.
 
 ## Sauvegarde
 

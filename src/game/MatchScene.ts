@@ -156,8 +156,8 @@ export class MatchScene extends Phaser.Scene {
     });
     this.trail.setDepth(5);
 
-    this.ring = this.add.image(0, 0, 'ring').setTint(0xc6ff3d).setDepth(4);
-    this.targetRing = this.add.image(0, 0, 'ring').setTint(0x19e3ff).setDepth(4).setScale(0.8).setAlpha(0.8);
+    this.ring = this.add.image(0, 0, 'ring').setTint(0xffc93c).setDepth(4);
+    this.targetRing = this.add.image(0, 0, 'ring').setTint(0x8fd3f4).setDepth(4).setScale(0.8).setAlpha(0.8);
 
     const teams: TeamConfig[] = [this.cfg.home, this.cfg.away];
     teams.forEach((tc, ti) => {
@@ -175,7 +175,7 @@ export class MatchScene extends Phaser.Scene {
     this.confetti = this.add.particles(0, 0, 'spark', {
       lifespan: 1600, speed: { min: 200, max: 620 }, angle: { min: 0, max: 360 }, gravityY: 500,
       rotate: { min: 0, max: 360 }, scale: { start: 1.2, end: 0.6 }, frequency: -1,
-      tint: [0xc6ff3d, 0x19e3ff, 0xff3d7f, 0xffd23d, 0xffffff],
+      tint: [0x2f9e44, 0x8fd3f4, 0xff6b4a, 0xffc93c, 0xffffff],
     });
     this.confetti.setDepth(50);
 
@@ -209,12 +209,12 @@ export class MatchScene extends Phaser.Scene {
       g.fillStyle(0x000000, 0.25).fillEllipse(20, 22, 30, 40);
       g.fillStyle(c1).fillEllipse(19, 22, 26, 38);
       g.fillStyle(c2).fillRect(15, 6, 7, 32);
-      g.lineStyle(2.5, 0x0b1026, 0.85).strokeEllipse(19, 22, 26, 38);
+      g.lineStyle(2.5, 0x10291f, 0.9).strokeEllipse(19, 22, 26, 38);
     });
     body('body0', this.cfg.home.color, this.cfg.home.color2);
     body('body1', this.cfg.away.color, this.cfg.away.color2);
-    body('gk0', 0xc6ff3d, 0x0b1026);
-    body('gk1', 0xff8a1f, 0x0b1026);
+    body('gk0', 0xffc93c, 0x10291f);
+    body('gk1', 0x8fd3f4, 0x10291f);
   }
 
   private buildSprite(f: Footballer, tc: TeamConfig): void {
@@ -229,59 +229,60 @@ export class MatchScene extends Phaser.Scene {
     f.container = c;
     f.feet = [feetL, feetR];
     f.label = this.add.text(0, 0, String(f.p.number), {
-      fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif', fontSize: '14px', fontStyle: '800',
-      color: f.team === 0 ? '#ffffff' : '#ffe1e1', stroke: '#0b1026', strokeThickness: 4,
+      fontFamily: '"Barlow Condensed", system-ui, sans-serif', fontSize: '16px', fontStyle: '800',
+      color: f.team === 0 ? '#ffffff' : '#ffe1e1', stroke: '#10291f', strokeThickness: 4,
     }).setOrigin(0.5).setDepth(11);
     void tc;
   }
 
   private buildHud(): void {
-    const font = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    const font = '"Barlow Condensed", system-ui, sans-serif';
     const g = this.add.graphics().setDepth(40);
-    g.fillStyle(0x0b1026, 0.88).fillRoundedRect(16, 16, GAME_W - 32, 112, 24);
-    g.lineStyle(2, 0xffffff, 0.12).strokeRoundedRect(16, 16, GAME_W - 32, 112, 24);
+    g.fillStyle(0x10291f, 0.18).fillRoundedRect(16, 22, GAME_W - 32, 112, 24);
+    g.fillStyle(0xf6f1e7, 1).fillRoundedRect(16, 16, GAME_W - 32, 112, 24);
+    g.lineStyle(3, 0x10291f, 1).strokeRoundedRect(16, 16, GAME_W - 32, 112, 24);
     // team badges
     const badge = (x: number, tc: TeamConfig) => {
       g.fillStyle(tc.color, 1).fillCircle(x, 60, 22);
       g.fillStyle(tc.color2, 1).fillCircle(x, 60, 10);
-      g.lineStyle(3, 0xffffff, 0.9).strokeCircle(x, 60, 22);
+      g.lineStyle(3, 0x10291f, 1).strokeCircle(x, 60, 22);
     };
     badge(70, this.cfg.home);
     badge(GAME_W - 70, this.cfg.away);
-    const nameStyle = { fontFamily: font, fontSize: '17px', fontStyle: '800', color: '#ffffff' };
+    const nameStyle = { fontFamily: font, fontSize: '17px', fontStyle: '800', color: '#10291f' };
     this.add.text(70, 98, this.cfg.home.short, nameStyle).setOrigin(0.5).setDepth(41);
     this.add.text(GAME_W - 70, 98, this.cfg.away.short, nameStyle).setOrigin(0.5).setDepth(41);
-    this.add.text(170, 60, this.trunc(this.cfg.home.name), { fontFamily: font, fontSize: '16px', fontStyle: '700', color: '#aab4d6' }).setOrigin(0.5).setDepth(41);
-    this.add.text(GAME_W - 170, 60, this.trunc(this.cfg.away.name), { fontFamily: font, fontSize: '16px', fontStyle: '700', color: '#aab4d6' }).setOrigin(0.5).setDepth(41);
-    this.scoreText = this.add.text(GAME_W / 2, 56, '0 - 0', { fontFamily: font, fontSize: '50px', fontStyle: '900 italic', color: '#ffffff' }).setOrigin(0.5).setDepth(41);
-    this.timeText = this.add.text(GAME_W / 2, 104, '2:00', { fontFamily: font, fontSize: '20px', fontStyle: '800', color: '#c6ff3d' }).setOrigin(0.5).setDepth(41);
+    this.add.text(170, 60, this.trunc(this.cfg.home.name), { fontFamily: font, fontSize: '22px', fontStyle: '700', color: '#4d6a5c' }).setOrigin(0.5).setDepth(41);
+    this.add.text(GAME_W - 170, 60, this.trunc(this.cfg.away.name), { fontFamily: font, fontSize: '22px', fontStyle: '700', color: '#4d6a5c' }).setOrigin(0.5).setDepth(41);
+    this.scoreText = this.add.text(GAME_W / 2, 56, '0 - 0', { fontFamily: font, fontSize: '56px', fontStyle: '900 italic', color: '#10291f' }).setOrigin(0.5).setDepth(41);
+    this.timeText = this.add.text(GAME_W / 2, 104, '2:00', { fontFamily: font, fontSize: '22px', fontStyle: '800', color: '#e8553a' }).setOrigin(0.5).setDepth(41);
 
     this.bigText = this.add.text(GAME_W / 2, PITCH.cy, '', {
-      fontFamily: font, fontSize: '110px', fontStyle: '900 italic', color: '#c6ff3d', stroke: '#0b1026', strokeThickness: 14,
+      fontFamily: font, fontSize: '120px', fontStyle: '900 italic', color: '#ffc93c', stroke: '#10291f', strokeThickness: 14,
     }).setOrigin(0.5).setDepth(60).setAlpha(0);
 
     // Controls panel
     const cg = this.add.graphics().setDepth(30);
-    cg.fillStyle(0x0b1026, 0.78).fillRect(0, CONTROLS_TOP, GAME_W, 1400 - CONTROLS_TOP);
-    cg.lineStyle(2, 0xffffff, 0.08).lineBetween(0, CONTROLS_TOP, GAME_W, CONTROLS_TOP);
+    cg.fillStyle(0xf6f1e7, 1).fillRect(0, CONTROLS_TOP, GAME_W, 1400 - CONTROLS_TOP);
+    cg.lineStyle(4, 0x10291f, 1).lineBetween(0, CONTROLS_TOP, GAME_W, CONTROLS_TOP);
 
-    this.ctrlName = this.add.text(GAME_W / 2, CONTROLS_TOP + 26, '', { fontFamily: font, fontSize: '18px', fontStyle: '800', color: '#c6ff3d' }).setOrigin(0.5).setDepth(31);
-    this.add.rectangle(GAME_W / 2, CONTROLS_TOP + 50, 140, 8, 0xffffff, 0.15).setDepth(31);
-    this.energyBar = this.add.rectangle(GAME_W / 2 - 70, CONTROLS_TOP + 50, 140, 8, 0x19e3ff).setOrigin(0, 0.5).setDepth(32);
+    this.ctrlName = this.add.text(GAME_W / 2, CONTROLS_TOP + 26, '', { fontFamily: font, fontSize: '22px', fontStyle: '800', color: '#10291f' }).setOrigin(0.5).setDepth(31);
+    this.add.rectangle(GAME_W / 2, CONTROLS_TOP + 50, 140, 8, 0x10291f, 0.15).setDepth(31);
+    this.energyBar = this.add.rectangle(GAME_W / 2 - 70, CONTROLS_TOP + 50, 140, 8, 0x2f9e44).setOrigin(0, 0.5).setDepth(32);
 
-    this.joyBase = this.add.circle(150, 1270, 84, 0xffffff, 0.08).setStrokeStyle(3, 0xffffff, 0.25).setDepth(33);
-    this.joyKnob = this.add.circle(150, 1270, 38, 0xffffff, 0.35).setDepth(34);
+    this.joyBase = this.add.circle(150, 1270, 84, 0x0e3b2e, 0.1).setStrokeStyle(3, 0x0e3b2e, 0.35).setDepth(33);
+    this.joyKnob = this.add.circle(150, 1270, 38, 0x0e3b2e, 0.85).setDepth(34);
 
     const mkBtn = (x: number, y: number, r: number, color: number, label: string) => {
-      const c = this.add.circle(x, y, r, color, 0.92).setStrokeStyle(4, 0xffffff, 0.7).setDepth(33);
-      const t = this.add.text(x, y, label, { fontFamily: font, fontSize: r > 60 ? '24px' : '19px', fontStyle: '900', color: '#0b1026' }).setOrigin(0.5).setDepth(34);
+      const c = this.add.circle(x, y, r, color, 1).setStrokeStyle(4, 0x10291f, 1).setDepth(33);
+      const t = this.add.text(x, y, label, { fontFamily: font, fontSize: r > 60 ? '24px' : '19px', fontStyle: '900 italic', color: '#ffffff' }).setOrigin(0.5).setDepth(34);
       return { c, t, x, y, r };
     };
-    this.btnA = mkBtn(608, 1262, 72, 0xc6ff3d, 'TIR');
-    this.btnB = mkBtn(452, 1316, 54, 0x19e3ff, 'PASSE');
+    this.btnA = mkBtn(608, 1262, 72, 0xff6b4a, 'TIR');
+    this.btnB = mkBtn(452, 1316, 54, 0x2f9e44, 'PASSE');
     this.pauseBtn = { x: GAME_W / 2, y: 1360, r: 26 };
-    this.add.circle(this.pauseBtn.x, this.pauseBtn.y, 24, 0xffffff, 0.12).setDepth(33);
-    this.add.text(this.pauseBtn.x, this.pauseBtn.y, 'II', { fontFamily: font, fontSize: '20px', fontStyle: '900', color: '#ffffff' }).setOrigin(0.5).setDepth(34);
+    this.add.circle(this.pauseBtn.x, this.pauseBtn.y, 24, 0x10291f, 0.1).setDepth(33);
+    this.add.text(this.pauseBtn.x, this.pauseBtn.y, 'II', { fontFamily: font, fontSize: '20px', fontStyle: '900', color: '#10291f' }).setOrigin(0.5).setDepth(34);
   }
 
   private trunc(s: string): string {
@@ -373,7 +374,7 @@ export class MatchScene extends Phaser.Scene {
     this.setControlled(team === 0 ? kicker : nearest);
     this.phase = 'kickoff';
     this.phaseT = 1.0;
-    this.flashText('GO !', 0x19e3ff, 0.9);
+    this.flashText('GO !', 0xffffff, 0.9);
   }
 
   private setControlled(f: Footballer): void {
@@ -1003,14 +1004,14 @@ export class MatchScene extends Phaser.Scene {
     this.tweens.add({ targets: this.scoreText, scale: { from: 1.5, to: 1 }, duration: 500, ease: 'Back.Out' });
     if (team === 0) {
       sfx.goal();
-      this.flashText('BUT !', 0xc6ff3d, 1.5);
+      this.flashText('BUT !', 0xffc93c, 1.5);
       this.confetti.explode(70, this.ball.x, this.ball.y);
       this.cameras.main.shake(350, 0.012);
       this.vibrate(120);
       if (scorer && scorer.team === 0) this.flashSmall(scorer.p.name, PITCH.cx, PITCH.cy + 90, '#ffffff', 30);
     } else {
       sfx.conceded();
-      this.flashText('BUT…', 0xff3d7f, 1.3);
+      this.flashText('BUT…', 0xff6b4a, 1.3);
       this.cameras.main.shake(200, 0.006);
     }
   }
@@ -1027,7 +1028,7 @@ export class MatchScene extends Phaser.Scene {
   // ---------------- FX ----------------
   private flashSmall(txt: string, x: number, y: number, color = '#ffd23d', size = 26): void {
     const t = this.add.text(x, y - 30, txt, {
-      fontFamily: 'system-ui, sans-serif', fontSize: `${size}px`, fontStyle: '900 italic', color, stroke: '#0b1026', strokeThickness: 6,
+      fontFamily: '"Barlow Condensed", system-ui, sans-serif', fontSize: `${size}px`, fontStyle: '900 italic', color, stroke: '#10291f', strokeThickness: 6,
     }).setOrigin(0.5).setDepth(55);
     this.tweens.add({ targets: t, y: y - 80, alpha: 0, duration: 1100, ease: 'Cubic.Out', onComplete: () => t.destroy() });
   }
@@ -1057,7 +1058,7 @@ export class MatchScene extends Phaser.Scene {
     if (c) {
       this.ring.setPosition(c.x, c.y).setScale(1 + Math.sin(this.elapsed * 8) * 0.06).setVisible(this.phase !== 'ended');
       this.energyBar.width = 140 * (c.energy / 100);
-      this.energyBar.fillColor = c.energy > 50 ? 0x19e3ff : c.energy > 25 ? 0xffd23d : 0xff3d7f;
+      this.energyBar.fillColor = c.energy > 50 ? 0x2f9e44 : c.energy > 25 ? 0xffc93c : 0xff6b4a;
     }
     // pass target preview
     if (c && this.ball.owner === c) {

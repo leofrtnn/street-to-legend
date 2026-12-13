@@ -1,21 +1,19 @@
-import { getState, subscribe } from '../core/state';
+import { getState, subscribe, update, resetSave } from '../core/state';
 import { claimableCount, clubLevelInfo } from '../core/progression';
-import { ICONS, crest, esc, fmt, modal, toast, confirmDialog } from './components';
+import { ICON, coin, countUp, esc, fmt, haptic, myCrest, sheet, toast, confirmDialog } from './components';
 import { sfx, setSoundEnabled } from '../game/sound';
-import { update, resetSave } from '../core/state';
 
 export type Route =
   | { name: 'home' }
   | { name: 'team' }
   | { name: 'player'; id: string }
   | { name: 'training'; id?: string }
-  | { name: 'recruit' }
-  | { name: 'matches'; focus?: string }
-  | { name: 'ranking'; tab?: 'rank' | 'progress' }
+  | { name: 'collection'; tab?: 'cards' | 'market' | 'packs' }
+  | { name: 'progress'; tab?: 'path' | 'goals' | 'rank'; focus?: string }
   | { name: 'onboarding' };
 
 export interface ScreenCtx {
-  root: HTMLElement; // the scrollable screen element
+  root: HTMLElement;
   go: (r: Route) => void;
   back: () => void;
   refresh: () => void;
@@ -27,96 +25,103 @@ export function registerScreen(name: Route['name'], fn: ScreenFn): void {
   screens[name] = fn;
 }
 
-const TAB_FOR: Record<Route['name'], string> = {
-  home: 'home', team: 'team', player: 'team', training: 'team', recruit: 'recruit', matches: 'matches', ranking: 'ranking', onboarding: '',
+const TAB_OF: Record<Route['name'], string> = {
+  home: 'home', team: 'team', player: 'team', training: 'team', collection: 'collection', progress: 'progress', onboarding: '',
 };
+const TABS: [string, string, string][] = [
+  ['home', 'Accueil', ICON.home],
+  ['team', 'Équipe', ICON.team],
+  ['collection', 'Collection', ICON.cards],
+  ['progress', 'Progression', ICON.path],
+];
 
 let current: Route = { name: 'home' };
 const history: Route[] = [];
 let appEl: HTMLElement;
-let scrollMemo: Record<string, number> = {};
+const scrollMemo: Record<string, number> = {};
+let shownCoins = -1;
 
 export function initApp(el: HTMLElement): void {
   appEl = el;
-  subscribe(() => {
-    // Live-update header values without re-rendering the whole screen.
-    updateHeader();
-  });
+  subscribe(() => updateHeader());
+  // Visual + tactile feedback on every button press.
+  document.addEventListener('pointerdown', (e) => {
+    const b = (e.target as HTMLElement).closest('.btn, .tab, .pc, .lrow, .icon-btn');
+    if (b) haptic(6);
+  }, { passive: true });
 }
 
 export function go(r: Route, push = true): void {
+  const prevEl = appEl.querySelector('.scr') as HTMLElement | null;
+  if (prevEl) scrollMemo[current.name] = prevEl.scrollTop;
+  const sameTab = TAB_OF[r.name] === TAB_OF[current.name];
   if (push && current.name !== 'onboarding') history.push(current);
   if (history.length > 30) history.shift();
-  const prevScreen = appEl.querySelector('.screen') as HTMLElement | null;
-  if (prevScreen) scrollMemo[current.name] = prevScreen.scrollTop;
   current = r;
-  render(false);
+  render(push && sameTab ? 'push' : 'tab');
+}
+
+export function goTab(r: Route): void {
+  history.length = 0;
+  go(r, false);
 }
 
 export function back(): void {
-  const r = history.pop() ?? { name: 'home' as const };
-  current = r;
-  render(true);
+  current = history.pop() ?? { name: 'home' };
+  render('pop', true);
 }
 
-export function currentRoute(): Route {
-  return current;
-}
-
-/** Re-renders the current screen (keeps scroll). */
 export function refresh(): void {
-  const prevScreen = appEl.querySelector('.screen') as HTMLElement | null;
-  const top = prevScreen?.scrollTop ?? 0;
-  render(false, top);
+  const prev = appEl.querySelector('.scr') as HTMLElement | null;
+  render('none', false, prev?.scrollTop ?? 0);
 }
 
-function render(restoreScroll: boolean, keepTop?: number): void {
+function render(anim: 'push' | 'pop' | 'tab' | 'none', restore = false, keepTop?: number): void {
   const r = current;
-  const showChrome = r.name !== 'onboarding';
+  const chrome = r.name !== 'onboarding';
+  const cls = anim === 'none' ? '' : `enter-${anim}`;
   appEl.innerHTML = `<div class="shell">
-    ${showChrome ? header() : ''}
-    <div class="screen fade-in ${showChrome ? '' : 'no-tab'}"></div>
-    ${showChrome ? tabbar(TAB_FOR[r.name]) : ''}
+    ${chrome ? header() : ''}
+    <div class="scr ${cls} ${chrome ? '' : 'bare'}"></div>
+    ${chrome ? nav(TAB_OF[r.name]) : ''}
   </div>`;
-  const screenEl = appEl.querySelector('.screen') as HTMLElement;
-  const ctx: ScreenCtx = { root: screenEl, go, back, refresh };
-  screens[r.name]?.(ctx, r);
-  if (keepTop !== undefined) screenEl.scrollTop = keepTop;
-  else if (restoreScroll) screenEl.scrollTop = scrollMemo[r.name] ?? 0;
-  if (showChrome) bindChrome();
+  const root = appEl.querySelector('.scr') as HTMLElement;
+  screens[r.name]?.({ root, go, back, refresh }, r);
+  if (keepTop !== undefined) root.scrollTop = keepTop;
+  else if (restore) root.scrollTop = scrollMemo[r.name] ?? 0;
+  if (chrome) bindChrome();
 }
 
 function header(): string {
   const s = getState();
   const lvl = clubLevelInfo();
-  return `<div class="topbar">
-    ${crest(s.club.name, s.club.color, s.club.color2, 'club-badge')}
-    <div class="club-meta">
+  shownCoins = s.coins;
+  return `<header class="topbar">
+    ${myCrest()}
+    <div class="grow">
       <div class="club-name">${esc(s.club.name)}</div>
-      <div class="club-lvl"><span data-h="lvl">NIV ${lvl.level}</span><div class="bar"><i data-h="lvlbar" style="width:${(lvl.cur / lvl.need) * 100}%"></i></div></div>
+      <div class="club-lvl"><span data-h="lvl">Niveau ${lvl.level}</span><div class="bar"><i data-h="lvlbar" style="width:${(lvl.cur / lvl.need) * 100}%"></i></div></div>
     </div>
-    <div class="pill" data-h="coins"><i class="coin"></i><span>${fmt(s.coins)}</span></div>
-    <button class="icon-btn" data-nav="settings" aria-label="Réglages">${ICONS.gear}</button>
-  </div>`;
+    <div class="coins" data-h="coins">${coin()}<span>${fmt(s.coins)}</span></div>
+    <button class="icon-btn" data-settings aria-label="Réglages">${ICON.gear}</button>
+  </header>`;
 }
 
-let lastCoins = -1;
 function updateHeader(): void {
   if (!appEl) return;
   const s = getState();
-  const coinsEl = appEl.querySelector('[data-h="coins"]');
-  if (coinsEl) {
-    coinsEl.querySelector('span')!.textContent = fmt(s.coins);
-    if (lastCoins !== -1 && s.coins !== lastCoins) {
-      coinsEl.classList.remove('bump');
-      void (coinsEl as HTMLElement).offsetWidth;
-      coinsEl.classList.add('bump');
-    }
+  const el = appEl.querySelector('[data-h="coins"]') as HTMLElement | null;
+  if (el && s.coins !== shownCoins) {
+    const span = el.querySelector('span') as HTMLElement;
+    countUp(span, shownCoins, s.coins, 650);
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+    shownCoins = s.coins;
   }
-  lastCoins = s.coins;
   const lvl = clubLevelInfo();
   const l = appEl.querySelector('[data-h="lvl"]');
-  if (l) l.textContent = `NIV ${lvl.level}`;
+  if (l) l.textContent = `Niveau ${lvl.level}`;
   const lb = appEl.querySelector('[data-h="lvlbar"]') as HTMLElement | null;
   if (lb) lb.style.width = `${(lvl.cur / lvl.need) * 100}%`;
   const dot = appEl.querySelector('[data-h="dot"]') as HTMLElement | null;
@@ -124,58 +129,50 @@ function updateHeader(): void {
   if (dot) { dot.textContent = String(n); dot.style.display = n > 0 ? '' : 'none'; }
 }
 
-function tabbar(active: string): string {
+function nav(active: string): string {
   const n = claimableCount();
-  const tab = (id: string, label: string, icon: string) =>
-    `<button class="tab ${active === id ? 'on' : ''}" data-tab="${id}">${icon}<span>${label}</span>${id === 'home' ? `<span class="dot" data-h="dot" style="${n > 0 ? '' : 'display:none'}">${n}</span>` : ''}</button>`;
-  return `<nav class="tabbar">
-    ${tab('home', 'Accueil', ICONS.home)}
-    ${tab('team', 'Équipe', ICONS.team)}
-    <button class="tab play ${active === 'matches' ? 'on' : ''}" data-tab="matches"><div class="ball-btn">${ICONS.ball}</div><span>Jouer</span></button>
-    ${tab('recruit', 'Recrues', ICONS.recruit)}
-    ${tab('ranking', 'Classement', ICONS.trophy)}
-  </nav>`;
+  return `<nav class="nav">${TABS.map(([id, label, icon]) => `<button class="tab ${active === id ? 'on' : ''}" data-tab="${id}">
+      ${icon}<span>${label}</span>
+      ${id === 'progress' ? `<span class="dot" data-h="dot" style="${n > 0 ? '' : 'display:none'}">${n}</span>` : ''}
+    </button>`).join('')}</nav>`;
 }
 
 function bindChrome(): void {
   appEl.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) =>
     b.addEventListener('click', () => {
       sfx.click();
-      const t = b.dataset.tab as Route['name'];
-      history.length = 0;
-      go({ name: t } as Route, false);
+      goTab({ name: b.dataset.tab } as Route);
     }),
   );
-  appEl.querySelector('[data-nav="settings"]')?.addEventListener('click', openSettings);
+  appEl.querySelector('[data-settings]')?.addEventListener('click', openSettings);
 }
 
 function openSettings(): void {
   sfx.click();
   const s = getState();
-  const m = modal(`<h2>Réglages</h2>
-    <div class="card" style="padding:6px 14px">
-      <label class="reward-line"><span>Sons</span><input type="checkbox" data-set="sound" ${s.settings.sound ? 'checked' : ''} style="width:22px;height:22px;accent-color:#c6ff3d"></label>
-      <label class="reward-line"><span>Vibrations</span><input type="checkbox" data-set="vibration" ${s.settings.vibration ? 'checked' : ''} style="width:22px;height:22px;accent-color:#c6ff3d"></label>
-    </div>
-    <p class="muted" style="font-size:12px;font-weight:700;margin:14px 2px">La progression est sauvegardée automatiquement sur cet appareil après chaque action.</p>
-    <button class="btn block" data-reset style="color:#ff3d7f">Réinitialiser la partie</button>
-    <div class="spacer"></div>
-    <button class="btn block primary" data-close>Fermer</button>`);
-  m.el.querySelectorAll<HTMLInputElement>('[data-set]').forEach((inp) =>
-    inp.addEventListener('change', () => {
-      const k = inp.dataset.set as 'sound' | 'vibration';
-      update((st) => { st.settings[k] = inp.checked; });
-      if (k === 'sound') setSoundEnabled(inp.checked);
+  const row = (k: 'sound' | 'vibration', label: string) =>
+    `<div class="row" style="justify-content:space-between;padding:14px 0;border-bottom:2px solid var(--line)"><b style="font-size:17px">${label}</b><button class="switch ${s.settings[k] ? 'on' : ''}" data-set="${k}" aria-label="${label}"></button></div>`;
+  const m = sheet(`<h2 class="t-title">Réglages</h2>
+    <div class="panel" style="padding:0 16px">${row('sound', 'Sons')}${row('vibration', 'Vibrations')}</div>
+    <p class="t-small mt12">La progression est sauvegardée automatiquement sur cet appareil après chaque action.</p>
+    <button class="btn block mt16" data-reset style="color:var(--coral-d)">Recommencer une partie</button>
+    <button class="btn grass block mt12" data-close>Fermer</button>`);
+  m.el.querySelectorAll<HTMLElement>('[data-set]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const k = b.dataset.set as 'sound' | 'vibration';
+      update((st) => { st.settings[k] = !st.settings[k]; });
+      b.classList.toggle('on', getState().settings[k]);
+      if (k === 'sound') setSoundEnabled(getState().settings.sound);
     }),
   );
   m.el.querySelector('[data-reset]')!.addEventListener('click', async () => {
     m.close();
-    const ok = await confirmDialog('Tout effacer ?', 'Ton club, tes joueurs et ta progression seront définitivement supprimés.', 'Effacer');
+    const ok = await confirmDialog('Tout effacer ?', 'Ton club, tes cartes et ta progression seront définitivement supprimés.', 'Effacer');
     if (ok) {
       resetSave();
       history.length = 0;
       go({ name: 'onboarding' }, false);
-      toast('Nouvelle partie', '');
+      toast('Nouvelle partie');
     }
   });
 }

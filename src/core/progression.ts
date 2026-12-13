@@ -2,7 +2,7 @@ import type { GameState, MatchResult, OpponentDef, Player, Position, Rarity, Sta
 import { STAT_KEYS } from './types';
 import { getState, lineupPlayers, update } from './state';
 import {
-  MAX_LEVEL, RARITY_INFO, createPlayer, mulberry32, playerOverall, upgradeCost, xpForLevel,
+  MAX_LEVEL, RARITY_INFO, createPlayer, mulberry32, randomName, playerOverall, upgradeCost, xpForLevel,
 } from '../data/players';
 import { ALL_OPPONENTS, STAGES, getOpponent } from '../data/world';
 
@@ -430,7 +430,10 @@ function generateMarket(st: GameState): Player[] {
     const target = Math.min(info.cap - 4, info.min + rng() * (info.max - info.min) + Math.min(stage, 5) * 2);
     // One of each position first, then random.
     const pos = i < positions.length ? positions[i] : positions[Math.floor(rng() * positions.length)];
-    list.push(createPlayer({ id: `m${st.nextId++}`, rng, rarity, pos, target }));
+    const p = createPlayer({ id: `m${st.nextId++}`, rng, rarity, pos, target });
+    const taken = new Set([...st.squad, ...list].map((x) => x.name));
+    for (let k = 0; k < 8 && taken.has(p.name); k++) p.name = randomName(rng);
+    list.push(p);
   }
   return list;
 }
@@ -471,4 +474,26 @@ export function buyFromMarket(id: string): Player | string {
     st.stats.recruits++;
   });
   return bought;
+}
+
+// ---------------- Guidance helpers (UI) ----------------
+/** Starters (then bench) that can be improved right now, with the reason. */
+export function upgradeOptions(): { player: Player; reason: 'points' | 'coins' }[] {
+  const s = getState();
+  const ordered = [...s.squad].sort((a, b) => (s.lineup.includes(b.id) ? 1 : 0) - (s.lineup.includes(a.id) ? 1 : 0));
+  const out: { player: Player; reason: 'points' | 'coins' }[] = [];
+  for (const p of ordered) {
+    if (p.trainPoints > 0) { out.push({ player: p, reason: 'points' }); continue; }
+    if (!s.lineup.includes(p.id)) continue;
+    const k = cheapestStat(p);
+    if (k && s.coins >= upgradeCost(p.stats[k])) out.push({ player: p, reason: 'coins' });
+  }
+  return out;
+}
+
+/** Missions closest to completion first (ready ones on top). */
+export function nearestMissions(n = 3): Mission[] {
+  return visibleMissions()
+    .sort((a, b) => b.progress / b.goal - a.progress / a.goal)
+    .slice(0, n);
 }

@@ -14,12 +14,12 @@ interface Theme {
 }
 
 const THEMES: Record<StageDef['pitch'], Theme> = {
-  street: { bg: 0x2a2d38, surface: 0x50545f, stripe: 0x585c68, line: 0xf5d547, lineAlpha: 0.85, crowd: false, night: false, boards: [0xff7a3d, 0x3dd6ff, 0xff3d7f] },
-  local: { bg: 0x3d5a2e, surface: 0x3f9644, stripe: 0x47a24c, line: 0xffffff, lineAlpha: 0.8, crowd: false, night: false, boards: [0x6be36b, 0xffffff] },
-  regional: { bg: 0x1d2b3a, surface: 0x2f9e4a, stripe: 0x37ab53, line: 0xffffff, lineAlpha: 0.9, crowd: true, night: false, boards: [0x3dd6ff, 0x0b1026, 0xffffff] },
-  national: { bg: 0x161a2e, surface: 0x2aa152, stripe: 0x33b05c, line: 0xffffff, lineAlpha: 0.95, crowd: true, night: false, boards: [0xff3d7f, 0x19e3ff, 0xffd23d] },
-  europe: { bg: 0x0a0f2a, surface: 0x1f8a4a, stripe: 0x269652, line: 0xe8f0ff, lineAlpha: 0.95, crowd: true, night: true, boards: [0x8f7bff, 0x19e3ff, 0x0a0f2a] },
-  world: { bg: 0x120f08, surface: 0x26a254, stripe: 0x2fb05e, line: 0xffffff, lineAlpha: 1, crowd: true, night: true, boards: [0xffd23d, 0x111111, 0xffd23d] },
+  street: { bg: 0xe9dfc9, surface: 0x4aa8d8, stripe: 0x55b2e0, line: 0xffffff, lineAlpha: 0.95, crowd: false, night: false, boards: [0xff6b4a, 0xffc93c, 0x2f9e44] },
+  local: { bg: 0x8cc66a, surface: 0x3f9e48, stripe: 0x48aa51, line: 0xffffff, lineAlpha: 0.9, crowd: false, night: false, boards: [0xffc93c, 0xffffff] },
+  regional: { bg: 0xd9cfb8, surface: 0x2f9e4a, stripe: 0x37ab53, line: 0xffffff, lineAlpha: 0.95, crowd: true, night: false, boards: [0x8fd3f4, 0xff6b4a, 0xffffff] },
+  national: { bg: 0x9fcfe8, surface: 0x2aa152, stripe: 0x33b05c, line: 0xffffff, lineAlpha: 0.95, crowd: true, night: false, boards: [0xff6b4a, 0xffc93c, 0xffffff] },
+  europe: { bg: 0x1f4f6b, surface: 0x23914c, stripe: 0x2a9c55, line: 0xffffff, lineAlpha: 0.95, crowd: true, night: true, boards: [0x8fd3f4, 0xffffff, 0xffc93c] },
+  world: { bg: 0x0e3b2e, surface: 0x26a254, stripe: 0x2fb05e, line: 0xffffff, lineAlpha: 1, crowd: true, night: true, boards: [0xffc93c, 0xff6b4a, 0xffc93c] },
 };
 
 export function drawPitch(scene: Phaser.Scene, kind: StageDef['pitch'], homeColor: number, awayColor: number): void {
@@ -31,7 +31,7 @@ export function drawPitch(scene: Phaser.Scene, kind: StageDef['pitch'], homeColo
 
   // Surroundings
   if (t.crowd) {
-    const palette = [homeColor, awayColor, 0xffffff, 0x223355, 0xffd23d, 0xff3d7f];
+    const palette = [homeColor, awayColor, 0xffffff, 0x10291f, 0xffc93c, 0xff6b4a];
     for (let i = 0; i < 1300; i++) {
       const side = rnd.between(0, 3);
       let x = 0, y = 0;
@@ -43,7 +43,7 @@ export function drawPitch(scene: Phaser.Scene, kind: StageDef['pitch'], homeColo
     }
   } else if (kind === 'street') {
     // graffiti blobs on the walls
-    const cols = [0xff7a3d, 0x3dd6ff, 0xff3d7f, 0xc6ff3d, 0x8f7bff];
+    const cols = [0xff6b4a, 0x8fd3f4, 0xffc93c, 0x2f9e44, 0xffffff];
     for (let i = 0; i < 26; i++) {
       g.fillStyle(rnd.pick(cols), 0.22);
       const x = rnd.pick([rnd.between(0, PITCH.left - 10), rnd.between(PITCH.right + 10, GAME_W)]);
@@ -77,7 +77,7 @@ export function drawPitch(scene: Phaser.Scene, kind: StageDef['pitch'], homeColo
   }
   if (kind === 'street') {
     for (let i = 0; i < 600; i++) {
-      g.fillStyle(rnd.pick([0x3e424c, 0x666a75]), 0.5).fillRect(rnd.between(PITCH.left, PITCH.right), rnd.between(PITCH.top, PITCH.bottom), 2, 2);
+      g.fillStyle(rnd.pick([0x3d97c6, 0x6cc0ea]), 0.5).fillRect(rnd.between(PITCH.left, PITCH.right), rnd.between(PITCH.top, PITCH.bottom), 2, 2);
     }
   }
   if (t.night) {
@@ -89,7 +89,7 @@ export function drawPitch(scene: Phaser.Scene, kind: StageDef['pitch'], homeColo
   }
 
   // Boundary wall (arcade: ball bounces)
-  g.lineStyle(6, kind === 'street' ? 0x1b1d24 : 0xffffff, kind === 'street' ? 1 : 0.25);
+  g.lineStyle(6, kind === 'street' ? 0x10291f : 0xffffff, kind === 'street' ? 1 : 0.25);
   g.strokeRoundedRect(PITCH.left - pad, PITCH.top - pad, PITCH.w + pad * 2, PITCH.h + pad * 2, 14);
 
   // Markings

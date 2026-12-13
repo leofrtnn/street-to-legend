@@ -1,144 +1,162 @@
-import type { Player, StatKey } from '../core/types';
+import type { Player, Rarity, StatKey } from '../core/types';
 import { STAT_KEYS } from '../core/types';
 import { POSITION_LABEL, RARITY_INFO, STAT_SHORT, playerOverall } from '../data/players';
 import { getState } from '../core/state';
+import { crestSvg, hexOf, playerArt, playerHead, type Kit } from './art';
 
+// ---------------- Text helpers ----------------
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-export const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
-
 export function fmt(n: number): string {
-  return n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : n.toLocaleString('fr-FR');
+  if (n >= 100000) return Math.round(n / 1000) + 'k';
+  if (n >= 10000) return (n / 1000).toFixed(1).replace('.', ',') + 'k';
+  return n.toLocaleString('fr-FR');
 }
 
-export function initials(name: string): string {
-  const parts = name.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
+export function lastName(name: string): string {
+  const parts = name.split(' ');
+  return parts.length > 1 ? parts.slice(1).join(' ') : name;
 }
-
-/** Text colour readable on top of the given background colour. */
-export function contrast(n: number): string {
-  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#0b1026' : '#ffffff';
+export function firstName(name: string): string {
+  return name.split(' ')[0];
 }
 
 // ---------------- Icons ----------------
 const I = (d: string, fill = false) =>
-  `<svg viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  `<svg viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 
-export const ICONS = {
-  home: I('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>'),
-  team: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c3 0 5.5 2 5.5 5"/>'),
-  ball: I('<circle cx="12" cy="12" r="9.5"/><path d="M12 7l4 3-1.5 4.6h-5L8 10z" fill="currentColor"/><path d="M12 7V2.5M16 10l4.5-1.5M14.5 14.6l2.8 4M9.5 14.6l-2.8 4M8 10L3.5 8.5"/>'),
-  recruit: I('<path d="M4 7h16v13H4z"/><path d="M4 7l2-3h12l2 3"/><path d="M12 11v6M9 14h6"/>'),
-  trophy: I('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4"/><path d="M12 13v4M8 21h8M9 17h6v4H9z"/>'),
-  train: I('<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'),
-  gear: I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1A2 2 0 1 1 4.3 17l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1A2 2 0 1 1 7 4.3l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1A2 2 0 1 1 19.7 7l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+export const ICON = {
+  home: I('<path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
+  team: I('<path d="M8 3.5l4 2 4-2 4.5 3-2 4-2.5-1V20h-8V9.5l-2.5 1-2-4z"/>'),
+  cards: I('<rect x="3.5" y="5.5" width="11" height="15" rx="2.5" transform="rotate(-8 9 13)"/><rect x="9.5" y="3.5" width="11" height="15" rx="2.5"/>'),
+  path: I('<path d="M5 21V4"/><path d="M5 4h11l-2 3.5 2 3.5H5"/>'),
+  gear: I('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/>'),
   back: I('<path d="M15 5l-7 7 7 7"/>'),
-  close: I('<path d="M6 6l12 12M18 6L6 18"/>'),
-  gift: I('<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14"/><path d="M12 7c-2-4-6-4-6-1.5S10 7 12 7zM12 7c2-4 6-4 6-1.5S14 7 12 7z"/>'),
-  lock: I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
-  play: I('<path d="M7 4l13 8-13 8z"/>', true),
-  star: I('<path d="M12 2.8l2.8 6 6.4.6-4.8 4.3 1.4 6.4L12 16.8 6.2 20l1.4-6.3L2.8 9.4l6.4-.6z"/>', true),
-  bolt: I('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', true),
-  chart: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  play: I('<path d="M7.5 4.5l12 7.5-12 7.5z"/>', true),
+  bolt: I('<path d="M13.5 2L4.5 14h7l-1 8 9-12h-7z"/>', true),
   swap: I('<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'),
-  target: I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>'),
+  lock: I('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  plus: I('<path d="M12 5v14M5 12h14"/>'),
+  check: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  trophy: I('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11"/><path d="M12 13v4M8.5 20.5h7M10 17h4"/>'),
+  gift: I('<rect x="4" y="10" width="16" height="10.5" rx="1.5"/><path d="M3 7h18v3H3zM12 7v13.5"/><path d="M12 7C10 3 6.5 3.5 7 6c.3 1 2.5 1 5 1zM12 7c2-4 5.5-3.5 5-1-.3 1-2.5 1-5 1z"/>'),
+  ball: I('<circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z" fill="currentColor"/>'),
+  target: I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>'),
+  arrow: I('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  close: I('<path d="M6 6l12 12M18 6L6 18"/>'),
+  shield: I('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'),
 };
 
-// ---------------- Avatar ----------------
-const SKINS = ['#f6d2b5', '#e8b48f', '#c98e64', '#a56b43', '#7a4a2a', '#553220'];
-const HAIRS = ['#1a1a1a', '#4a2c17', '#8a5a2b', '#e2c26b', '#b33a1f'];
+const STAR_PATH = 'M12 2.5l2.9 6 6.6.7-5 4.5 1.4 6.5L12 16.9 6.1 20.2l1.4-6.5-5-4.5 6.6-.7z';
+export function starSvg(on: boolean, delay = 0): string {
+  return `<svg viewBox="0 0 24 24" style="animation-delay:${delay}s"><path d="${STAR_PATH}" fill="${on ? '#FFC93C' : '#E3DCCB'}" stroke="${on ? '#B98600' : '#CFC6B1'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+export function stars(n: number, max = 3): string {
+  return `<span class="stars">${Array.from({ length: max }, (_, i) => starSvg(i < n)).join('')}</span>`;
+}
 
-export function avatar(p: Player, color?: number, color2?: number): string {
+export function coin(sm = false): string {
+  return `<svg class="coin${sm ? ' sm' : ''}" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="#FFC93C" stroke="#10291F" stroke-width="2"/><circle cx="13" cy="13" r="7" fill="none" stroke="#B98600" stroke-width="2"/><path d="M13 9.2v7.6" stroke="#B98600" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+}
+export function coins(n: number): string {
+  return `${coin(true)}<span>${fmt(n)}</span>`;
+}
+
+/** Circular progress ring with a centred label. */
+export function ring(ratio: number, label: string, color = '#2F9E44'): string {
+  const r = 22, c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(1, ratio));
+  return `<svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="${r}" fill="none" stroke="#EDE6D6" stroke-width="6"/>
+    <circle cx="26" cy="26" r="${r}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - v)}" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)"/>
+    <text x="26" y="31" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="15" fill="#10291F">${label}</text></svg>`;
+}
+
+// ---------------- Club ----------------
+export function clubKit(): Kit {
   const s = getState();
-  const c1 = hex(color ?? s.club.color);
-  const c2 = hex(color2 ?? s.club.color2);
-  const skin = SKINS[p.look.skin % SKINS.length];
-  const hair = HAIRS[p.look.hairColor % HAIRS.length];
-  const rc = RARITY_INFO[p.rarity].color;
-  const id = `g${p.id.replace(/[^a-z0-9]/gi, '')}${Math.random().toString(36).slice(2, 6)}`;
-  let hairSvg = '';
-  switch (p.look.hair % 6) {
-    case 0: hairSvg = `<path d="M33 40c0-12 8-19 17-19s17 7 17 19c-3-6-9-9-17-9s-14 3-17 9z" fill="${hair}"/>`; break;
-    case 1: hairSvg = `<path d="M34 38c1-10 8-15 16-15s15 5 16 15c-4-3-9-5-16-5s-12 2-16 5z" fill="${hair}" opacity="0.85"/>`; break;
-    case 2: hairSvg = `<circle cx="50" cy="34" r="20" fill="${hair}"/>`; break;
-    case 3: hairSvg = `<path d="M45 18h10l-1 18h-8z" fill="${hair}"/><path d="M35 39c1-8 6-13 15-13s14 5 15 13c-4-4-9-5-15-5s-11 1-15 5z" fill="${hair}" opacity="0.6"/>`; break;
-    case 4: hairSvg = `<path d="M31 50c-2-20 7-29 19-29s21 9 19 29c-2-8-4-12-6-14-4 2-9 3-13 3s-9-1-13-3c-2 2-4 6-6 14z" fill="${hair}"/>`; break;
-    default: hairSvg = '';
-  }
-  const behind = p.look.hair % 6 === 2 ? hairSvg : '';
-  const front = p.look.hair % 6 === 2 ? '' : hairSvg;
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-    <defs><radialGradient id="${id}" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="${rc}" stop-opacity="0.55"/><stop offset="1" stop-color="#0b1026" stop-opacity="0.9"/></radialGradient>
-    <clipPath id="c${id}"><circle cx="50" cy="50" r="48"/></clipPath></defs>
-    <circle cx="50" cy="50" r="48" fill="url(#${id})"/>
-    <g clip-path="url(#c${id})">
-      ${behind}
-      <path d="M14 104c2-20 16-32 36-32s34 12 36 32z" fill="${c1}"/>
-      <path d="M44 72h12l-2 32h-8z" fill="${c2}" opacity="0.9"/>
-      <path d="M42 66h16v10c-3 3-13 3-16 0z" fill="${skin}" />
-      <ellipse cx="50" cy="45" rx="16" ry="19" fill="${skin}"/>
-      <circle cx="44" cy="46" r="2.1" fill="#1b1d24"/><circle cx="56" cy="46" r="2.1" fill="#1b1d24"/>
-      <path d="M45 55c3 2.5 7 2.5 10 0" stroke="#1b1d24" stroke-width="2" fill="none" stroke-linecap="round"/>
-      ${front}
-      <text x="50" y="95" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="15" fill="${c2}">${p.number}</text>
-    </g>
-    <circle cx="50" cy="50" r="47" fill="none" stroke="${rc}" stroke-width="3"/>
-  </svg>`;
+  return kitFrom(s.club.color, s.club.color2);
+}
+export function kitFrom(c1: number, c2: number): Kit {
+  const shirt = hexOf(c1);
+  const trim = hexOf(c2);
+  return { shirt, trim, shorts: c1 === 0xffffff || c1 > 0xdddddd ? trim : '#10291F' };
+}
+export function crest(name: string, c1: number, c2: number): string {
+  return `<div class="crest">${crestSvg(name, c1, c2)}</div>`;
+}
+export function myCrest(): string {
+  const s = getState();
+  return crest(s.club.name, s.club.color, s.club.color2);
 }
 
-export function playerCard(p: Player, opts: { showTp?: boolean } = {}): string {
-  const info = RARITY_INFO[p.rarity];
-  return `<div class="pcard ${p.rarity}" style="--rc:${info.color};--rca:${info.color}66;--rcb:${info.color}b3">
-    <div class="ovr"><b>${playerOverall(p)}</b><span>${p.pos}</span></div>
-    <div class="lvl">NIV ${p.level}</div>
-    ${opts.showTp && p.trainPoints > 0 ? `<div class="tp">${p.trainPoints}</div>` : ''}
-    <div class="avatar">${avatar(p)}</div>
-    <div class="pname">${esc(p.name)}</div>
-    <div class="rlabel">${info.label}</div>
-    <div class="mini">${STAT_KEYS.map((k) => `<div><b>${p.stats[k]}</b>${STAT_SHORT[k]}</div>`).join('')}</div>
-  </div>`;
+// ---------------- Cards ----------------
+const GEMS: Record<Rarity, string> = {
+  common: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5.5" fill="#E9E0CB" stroke="#10291F" stroke-width="2"/></svg>',
+  rare: '<svg viewBox="0 0 20 20"><path d="M10 3l6 7-6 7-6-7z" fill="#9ED8F5" stroke="#10291F" stroke-width="2" stroke-linejoin="round"/></svg>',
+  epic: `<svg viewBox="0 0 24 24"><path d="${STAR_PATH}" fill="#FF8463" stroke="#10291F" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  legendary: '<svg viewBox="0 0 20 20"><path d="M3 15l1-9 4 4 2-5 2 5 4-4 1 9z" fill="#FFCB3D" stroke="#10291F" stroke-width="2" stroke-linejoin="round"/></svg>',
+};
+export const RARITY_BG: Record<Rarity, string> = { common: '#E9E0CB', rare: '#9ED8F5', epic: '#FF8463', legendary: '#FFCB3D' };
+
+export interface CardOpts {
+  size?: 'sm' | 'md' | 'lg';
+  stats?: boolean;
+  tp?: boolean;
+  tag?: string;
+  attrs?: string;
+  button?: boolean;
+  kit?: Kit;
 }
 
-export function listPlayer(p: Player, right = '', attrs = ''): string {
-  const info = RARITY_INFO[p.rarity];
-  return `<button class="list-player" ${attrs}>
-    <div class="avatar">${avatar(p)}</div>
-    <div class="grow">
-      <div class="lp-name">${esc(p.name)}</div>
-      <div class="lp-sub"><span style="color:${info.color}">${info.label}</span> · ${POSITION_LABEL[p.pos]} · Niv ${p.level}</div>
+/** The collectible player card — the main visual object of the game. */
+export function card(p: Player, o: CardOpts = {}): string {
+  const size = o.size ?? 'md';
+  const tagName = o.button ? 'button' : 'div';
+  const showStats = o.stats ?? size === 'lg';
+  return `<${tagName} class="pc ${size} r-${p.rarity}" ${o.attrs ?? ''}>
+    <div class="in">
+      <div class="pat"></div>
+      <div class="bignum">${p.number}</div>
+      <div class="ovr"><b>${playerOverall(p)}</b><span>${p.pos}</span></div>
+      <div class="gem">${GEMS[p.rarity]}</div>
+      <div class="art-wrap">${playerArt(p, o.kit ?? clubKit())}</div>
+      <div class="band">
+        <div class="nm">${esc(lastName(p.name))}</div>
+        ${size !== 'sm' ? `<div class="sub"><span>${esc(firstName(p.name))}</span><span>Niv ${p.level}</span></div>` : ''}
+        ${showStats ? `<div class="stats">${STAT_KEYS.map((k) => `<div><b>${p.stats[k]}</b><small>${STAT_SHORT[k]}</small></div>`).join('')}</div>` : ''}
+      </div>
     </div>
+    ${o.tp && p.trainPoints > 0 ? `<span class="tp">+${p.trainPoints}</span>` : ''}
+    ${o.tag ? `<span class="tag">${o.tag}</span>` : ''}
+  </${tagName}>`;
+}
+
+export function head(p: Player, kit?: Kit): string {
+  return `<div class="head" style="--bg:${RARITY_BG[p.rarity]}">${playerHead(p, kit ?? clubKit())}</div>`;
+}
+
+export function listRow(p: Player, right = '', attrs = ''): string {
+  return `<button class="lrow" ${attrs}>
+    ${head(p)}
+    <div class="grow"><div class="lt">${esc(p.name)}</div><div class="ls">${RARITY_INFO[p.rarity].label} · ${POSITION_LABEL[p.pos]} · Niv ${p.level}</div></div>
     ${right}
-    <div class="lp-ovr">${playerOverall(p)}</div>
+    <div class="lo">${playerOverall(p)}</div>
   </button>`;
 }
 
-export const STAT_COLORS: Record<StatKey, string> = {
-  speed: 'linear-gradient(90deg,#19e3ff,#2f8bff)',
-  shot: 'linear-gradient(90deg,#ff3d7f,#ff7a3d)',
-  pass: 'linear-gradient(90deg,#c6ff3d,#5fe36b)',
-  defense: 'linear-gradient(90deg,#8f7bff,#5d5bff)',
-  stamina: 'linear-gradient(90deg,#ffd23d,#ff9e1f)',
+export const STAT_COLOR: Record<StatKey, string> = {
+  speed: '#1C7FB8', shot: '#FF6B4A', pass: '#2F9E44', defense: '#0E3B2E', stamina: '#E0A500',
 };
 
-export function stars(n: number, max = 3): string {
-  let s = '';
-  for (let i = 0; i < max; i++) s += i < n ? '★' : '<span class="off">★</span>';
-  return `<span class="stars-line">${s}</span>`;
+// ---------------- Feedback ----------------
+export function haptic(ms = 8): void {
+  try {
+    if (getState().settings.vibration && navigator.vibrate) navigator.vibrate(ms);
+  } catch { /* no state yet */ }
 }
 
-export function crest(name: string, color: number, color2: number, cls = 'crest'): string {
-  return `<div class="${cls}" style="background:radial-gradient(circle at 30% 25%, rgba(255,255,255,0.35), transparent 55%), ${hex(color)};color:${contrast(color)};box-shadow:inset 0 0 0 4px ${hex(color2)}, 0 8px 20px rgba(0,0,0,0.35)">${esc(initials(name))}</div>`;
-}
-
-export function coinTag(n: number, sm = false): string {
-  return `<span class="row" style="gap:5px;display:inline-flex"><i class="coin${sm ? ' sm' : ''}"></i><b>${fmt(n)}</b></span>`;
-}
-
-// ---------------- Toast ----------------
 let toastRoot: HTMLElement | null = null;
 export function toast(msg: string, kind: 'good' | 'bad' | '' = ''): void {
   if (!toastRoot) {
@@ -150,36 +168,89 @@ export function toast(msg: string, kind: 'good' | 'bad' | '' = ''): void {
   t.className = `toast ${kind}`;
   t.innerHTML = msg;
   toastRoot.appendChild(t);
-  setTimeout(() => t.classList.add('out'), 2200);
-  setTimeout(() => t.remove(), 2550);
+  setTimeout(() => t.classList.add('out'), 2300);
+  setTimeout(() => t.remove(), 2650);
 }
 
-// ---------------- Modal ----------------
-export function modal(html: string, opts: { center?: boolean; onClose?: () => void; dismissable?: boolean } = {}): { el: HTMLElement; close: () => void } {
+/** Bottom sheet (or centred dialog) with animated open/close. */
+export function sheet(html: string, opts: { center?: boolean; onClose?: () => void; dismissable?: boolean } = {}): { el: HTMLElement; close: () => void } {
   const wrap = document.createElement('div');
-  wrap.className = `modal-wrap${opts.center ? ' center' : ''}`;
-  wrap.innerHTML = `<div class="modal">${opts.center ? '' : '<div class="grab"></div>'}${html}</div>`;
+  wrap.className = `sheet-wrap${opts.center ? ' center' : ''}`;
+  wrap.innerHTML = `<div class="sheet">${opts.center ? '' : '<div class="grab"></div>'}${html}</div>`;
   document.body.appendChild(wrap);
   let closed = false;
   const close = () => {
     if (closed) return;
     closed = true;
-    wrap.remove();
+    wrap.classList.add('closing');
+    setTimeout(() => wrap.remove(), 220);
     opts.onClose?.();
   };
-  if (opts.dismissable !== false) {
-    wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
-  }
+  if (opts.dismissable !== false) wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
   wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
-  return { el: wrap.querySelector('.modal') as HTMLElement, close };
+  return { el: wrap.querySelector('.sheet') as HTMLElement, close };
 }
 
-export function confirmDialog(title: string, text: string, okLabel: string, cls = 'pink'): Promise<boolean> {
+export function confirmDialog(title: string, text: string, okLabel: string): Promise<boolean> {
   return new Promise((resolve) => {
-    let result = false;
-    const m = modal(`<h2>${title}</h2><p class="muted" style="font-weight:700;margin:0 0 18px">${text}</p>
-      <div class="row"><button class="btn grow" data-close>Annuler</button><button class="btn ${cls} grow" data-ok>${okLabel}</button></div>`,
-    { center: true, onClose: () => resolve(result) });
-    m.el.querySelector('[data-ok]')!.addEventListener('click', () => { result = true; m.close(); });
+    let ok = false;
+    const m = sheet(`<h2 class="t-title">${title}</h2><p class="t-body">${text}</p>
+      <div class="row mt24"><button class="btn grow" data-close>Annuler</button><button class="btn coral grow" data-ok>${okLabel}</button></div>`,
+    { center: true, onClose: () => resolve(ok) });
+    m.el.querySelector('[data-ok]')!.addEventListener('click', () => { ok = true; m.close(); });
   });
+}
+
+/** Animated number change (used for coins, scores, totals). */
+export function countUp(el: HTMLElement, from: number, to: number, dur = 700, format = fmt): void {
+  const t0 = performance.now();
+  const step = (t: number) => {
+    const k = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = format(Math.round(from + (to - from) * e));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/** Lightweight canvas confetti burst. */
+export function confetti(count = 90, originY = 0.35): void {
+  const cv = document.createElement('canvas');
+  cv.className = 'confetti';
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = innerWidth * dpr;
+  cv.height = innerHeight * dpr;
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  if (!ctx) { cv.remove(); return; }
+  ctx.scale(dpr, dpr);
+  const colors = ['#2F9E44', '#FF6B4A', '#FFC93C', '#8FD3F4', '#FFFFFF', '#0E3B2E'];
+  const parts = Array.from({ length: count }, () => ({
+    x: innerWidth / 2 + (Math.random() - 0.5) * 60,
+    y: innerHeight * originY,
+    vx: (Math.random() - 0.5) * 13,
+    vy: -Math.random() * 13 - 4,
+    r: Math.random() * Math.PI,
+    vr: (Math.random() - 0.5) * 0.4,
+    w: 6 + Math.random() * 6,
+    h: 4 + Math.random() * 4,
+    c: colors[Math.floor(Math.random() * colors.length)],
+  }));
+  const t0 = performance.now();
+  const frame = (t: number) => {
+    const el = t - t0;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of parts) {
+      p.vy += 0.38; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.r);
+      ctx.fillStyle = p.c;
+      ctx.globalAlpha = Math.max(0, 1 - el / 2400);
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)) + 1);
+      ctx.restore();
+    }
+    if (el < 2400) requestAnimationFrame(frame); else cv.remove();
+  };
+  requestAnimationFrame(frame);
 }

@@ -2,21 +2,21 @@ import type { Player, Position, Rarity, Stats, StatKey } from '../core/types';
 import { STAT_KEYS } from '../core/types';
 
 export const FIRST_NAMES = [
-  'Kylan', 'Moussa', 'Enzo', 'Rayan', 'Lucas', 'Yanis', 'Ilyes', 'Nolan', 'Sami', 'Hugo',
+  'Kilian', 'Moussa', 'Enzo', 'Rayan', 'Lucas', 'Yanis', 'Ilyes', 'Nolan', 'Sami', 'Hugo',
   'Diego', 'Malik', 'Theo', 'Adama', 'Nathan', 'Bilal', 'Liam', 'Marco', 'Kenzo', 'Jules',
-  'Ousmane', 'Tiago', 'Ryad', 'Mehdi', 'Axel', 'Noah', 'Ibrahim', 'Leo', 'Joao', 'Kais',
+  'Oumar', 'Tiago', 'Ryad', 'Mehdi', 'Axel', 'Noah', 'Ibrahim', 'Leo', 'Joao', 'Kais',
   'Sacha', 'Amine', 'Bruno', 'Ethan', 'Mamadou', 'Rafael', 'Timeo', 'Yassine', 'Gabriel', 'Nils',
   'Ismaël', 'Wassim', 'Matteo', 'Cheick', 'Aymeric', 'Lenny', 'Djibril', 'Anis', 'Soan', 'Mathis',
-  'Kevin', 'Luca', 'Dani', 'Andrés', 'Nicolò', 'Lorenzo', 'Emeka', 'Kofi', 'Yaya', 'Seydou',
-  'Hamza', 'Rayane', 'Zinedine', 'Thiago', 'Pablo', 'Iker', 'Jonas', 'Erling', 'Mats', 'Viktor',
-  'Kai', 'Jamal', 'Bukayo', 'Declan', 'Marcus', 'Federico', 'Khvicha', 'Hakim', 'Achraf', 'Youssef',
-  'Takumi', 'Kaoru', 'Min-jae', 'Heung', 'Santiago', 'Lautaro', 'Enzo', 'Vinicius', 'Rodrygo', 'Endrick',
+  'Kelyan', 'Luca', 'Dani', 'Andrés', 'Nicolò', 'Lorenzo', 'Emeka', 'Kofi', 'Yaya', 'Seydou',
+  'Hamza', 'Rayane', 'Zakaria', 'Thiago', 'Pablo', 'Iker', 'Jonas', 'Elias', 'Mats', 'Viktor',
+  'Kai', 'Jamal', 'Bakary', 'Dylan', 'Marcus', 'Federico', 'Kevin', 'Hakim', 'Adil', 'Youssef',
+  'Takumi', 'Kaoru', 'Jin', 'Hiro', 'Santiago', 'Lisandro', 'Ewan', 'Vitor', 'Rodrigo', 'Eder',
 ];
 
 export const LAST_NAMES = [
   'Diallo', 'Martin', 'Benali', 'Silva', 'Traore', 'Moreau', 'Koné', 'Rossi', 'Garcia', 'Lefebvre',
   'Haddad', 'Mendes', 'Camara', 'Petit', 'Okafor', 'Duval', 'Santos', 'Fofana', 'Laurent', 'Bakari',
-  'Ferreira', 'Mbappa', 'Nunez', 'Girard', 'Sylla', 'Costa', 'Rocher', 'Touré', 'Blanc', 'Kanté',
+  'Ferreira', 'Mbaye', 'Nunez', 'Girard', 'Sylla', 'Costa', 'Rocher', 'Touré', 'Blanc', 'Kanté',
   'Ndiaye', 'Cissé', 'Keita', 'Doumbia', 'Bamba', 'Mendy', 'Gomes', 'Moreira', 'Alves', 'Pereira',
   'Romano', 'Bianchi', 'Esposito', 'Fernández', 'López', 'Herrera', 'Castillo', 'Vargas', 'Müller', 'Schmidt',
   'Weber', 'Jansen', 'De Vries', 'Bakker', 'Novak', 'Kovač', 'Horvat', 'Petrov', 'Ivanov', 'Nowak',

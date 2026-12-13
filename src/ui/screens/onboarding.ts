@@ -1,42 +1,56 @@
 import { registerScreen } from '../app';
-import { ICONS, hex, toast } from '../components';
+import { esc, toast, confetti, kitFrom } from '../components';
+import { crestSvg, hexOf, playerArt } from '../art';
 import { newGame } from '../../core/state';
+import { createPlayer, mulberry32 } from '../../data/players';
 import { sfx } from '../../game/sound';
 
 const COLORS: [number, number][] = [
-  [0x19e3ff, 0x0b1026], [0xc6ff3d, 0x0b1026], [0xff3d7f, 0xffffff], [0xff7a3d, 0x0b1026], [0x8f7bff, 0xffffff], [0xffd23d, 0x0b1026],
-  [0xffffff, 0xe63946], [0x0b1026, 0x19e3ff], [0xe63946, 0xffffff], [0x2a9d8f, 0xffd23d], [0x1d3557, 0xffffff], [0x111111, 0xc6ff3d],
+  [0x2f9e44, 0xffffff], [0xff6b4a, 0xffffff], [0x8fd3f4, 0x10291f], [0xffc93c, 0x10291f], [0x0e3b2e, 0xffc93c], [0xffffff, 0xff6b4a],
+  [0x1c7fb8, 0xffffff], [0xe63946, 0xffc93c], [0x10291f, 0x8fd3f4], [0xf4a261, 0x0e3b2e], [0x7b5cd6, 0xffffff], [0xffffff, 0x2f9e44],
 ];
 
 registerScreen('onboarding', (ctx) => {
   let sel = 0;
+  let name = '';
+  const rng = mulberry32(42);
+  const demo = (['ATT', 'MID', 'GK'] as const).map((pos, i) => createPlayer({ id: `demo${i * 7 + 3}`, rng, rarity: 'rare', pos }));
+
   const draw = () => {
-    ctx.root.innerHTML = `<div class="onboard">
-      <div class="logo">
-        <div class="ball-ico" style="color:#c6ff3d">${ICONS.ball}</div>
-        <div class="l1">STREET TO</div>
-        <div class="l2">LEGEND</div>
-        <p class="muted" style="font-weight:700;margin-top:12px">Du city stade à la Coupe du Monde.<br>Crée ton club et deviens une légende.</p>
-      </div>
-      <div class="card">
-        <div class="field"><label>Nom du club</label><input maxlength="22" placeholder="FC Bitume" data-name value="${(ctx.root.querySelector('[data-name]') as HTMLInputElement | null)?.value ?? ''}"></div>
-        <div class="field"><label>Couleurs</label><div class="colors">
-          ${COLORS.map(([a, b], i) => `<button data-c="${i}" class="${i === sel ? 'on' : ''}" style="background:${hex(a)};--c2:${hex(b)}" aria-label="couleur ${i + 1}"></button>`).join('')}
-        </div></div>
-        <button class="btn primary big block" data-start>Créer mon club</button>
+    const [c1, c2] = COLORS[sel];
+    const kit = kitFrom(c1, c2);
+    ctx.root.innerHTML = `<div class="onb">
+      <div class="wordmark"><div class="w1">STREET TO</div><div class="w2">LEGE<span>N</span>D</div></div>
+      <div class="onb-art">${demo.map((p) => `<div class="fig">${playerArt(p, kit)}</div>`).join('')}</div>
+      <p class="t-body center" style="margin-bottom:22px">Du city stade à la Coupe du monde.<br>Monte ton club, collectionne tes joueurs.</p>
+      <div class="panel">
+        <div class="row" style="gap:14px;align-items:flex-end">
+          <div style="width:62px;height:70px;flex:none" data-crest>${crestSvg(name || 'FC Bitume', c1, c2)}</div>
+          <div class="field grow"><label class="t-label">Nom du club</label><input maxlength="20" placeholder="FC BITUME" data-name value="${esc(name)}"></div>
+        </div>
+        <div class="t-label mt16" style="margin-bottom:8px">Couleurs du maillot</div>
+        <div class="swatches">${COLORS.map(([a, b], i) => `<button data-c="${i}" class="${i === sel ? 'on' : ''}" aria-label="Couleur ${i + 1}"><span style="background:${hexOf(a)}"></span><span style="background:${hexOf(b)}"></span></button>`).join('')}</div>
+        <button class="btn coral big block mt24" data-start>Créer mon club</button>
       </div>
     </div>`;
+    const input = ctx.root.querySelector('[data-name]') as HTMLInputElement;
+    input.addEventListener('input', () => {
+      name = input.value;
+      (ctx.root.querySelector('[data-crest]') as HTMLElement).innerHTML = crestSvg(name.trim() || 'FC Bitume', c1, c2);
+    });
     ctx.root.querySelectorAll<HTMLElement>('[data-c]').forEach((b) => b.addEventListener('click', () => {
       sel = Number(b.dataset.c);
-      ctx.root.querySelectorAll('[data-c]').forEach((x) => x.classList.toggle('on', x === b));
       sfx.click();
+      const top = ctx.root.scrollTop;
+      draw();
+      ctx.root.scrollTop = top;
     }));
     ctx.root.querySelector('[data-start]')!.addEventListener('click', () => {
-      const name = (ctx.root.querySelector('[data-name]') as HTMLInputElement).value.trim() || 'FC Bitume';
-      const [c1, c2] = COLORS[sel];
-      newGame(name, c1, c2);
-      sfx.upgrade();
-      toast('Bienvenue au quartier ! Ton équipe t\'attend.', 'good');
+      const clubName = name.trim() || 'FC Bitume';
+      newGame(clubName, c1, c2);
+      sfx.win();
+      confetti(120, 0.4);
+      toast('Bienvenue au quartier. Ton équipe t\'attend.', 'good');
       ctx.go({ name: 'home' });
     });
   };

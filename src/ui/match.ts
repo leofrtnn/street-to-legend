@@ -4,7 +4,8 @@ import { STAGES, getOpponent, opponentSquad } from '../data/world';
 import { startMatch } from '../game/launch';
 import { sfx } from '../game/sound';
 import { go } from './app';
-import { esc, modal, coinTag, initials } from './components';
+import { esc, sheet } from './components';
+import { initialsOf as initials } from './art';
 import { renderResult } from './screens/result';
 
 let active: { pause: (v: boolean) => void; destroy: () => void } | null = null;
@@ -40,14 +41,14 @@ export function playMatch(opId: string): void {
   const openPause = () => {
     if (pauseModal || !active) return;
     active.pause(true);
-    const m = modal(`<div class="pause-menu"><h2>Pause</h2>
-      <p class="muted" style="font-weight:700;margin:0 0 6px">${esc(s.club.name)} vs ${esc(op.name)}</p>
-      <div class="howto">
-        <span class="k" style="background:#c6ff3d;color:#0b1026">TIR</span><span>Avec le ballon : frappe. Sans : tacle.</span>
-        <span class="k" style="background:#19e3ff;color:#0b1026">PASSE</span><span>Avec le ballon : passe. Sans : changer de joueur.</span>
-      </div>
-      <button class="btn primary big block" data-resume>Reprendre</button>
-      <button class="btn block" data-quit style="color:#ff3d7f">Abandonner (défaite)</button></div>`, { center: true, dismissable: false });
+    const m = sheet(`<div class="center"><h2 class="t-title">Pause</h2>
+      <p class="t-body">${esc(s.club.name)} contre ${esc(op.name)}</p></div>
+      <div class="panel mt16"><div class="howto">
+        <span class="k" style="background:var(--coral);color:#fff">Tir</span><span>Avec le ballon : frappe. Sans : tacle.</span>
+        <span class="k" style="background:var(--grass);color:#fff">Passe</span><span>Avec le ballon : passe. Sans : changer de joueur.</span>
+      </div></div>
+      <button class="btn grass big block mt16" data-resume>Reprendre</button>
+      <button class="btn block mt12" data-quit style="color:var(--coral-d)">Abandonner (défaite)</button>`, { center: true, dismissable: false });
     pauseModal = m;
     m.el.querySelector('[data-resume]')!.addEventListener('click', () => { m.close(); pauseModal = null; active?.pause(false); });
     m.el.querySelector('[data-quit]')!.addEventListener('click', () => {
@@ -76,5 +77,4 @@ function showResult(opId: string, gf: number, ga: number, summary: RewardSummary
   go({ name: 'home' }, false);
   renderResult(opId, gf, ga, summary);
   if (summary.outcome === 'win') sfx.win(); else if (summary.outcome === 'loss') sfx.lose();
-  void coinTag;
 }

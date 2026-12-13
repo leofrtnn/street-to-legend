@@ -1,100 +1,90 @@
 import { registerScreen } from '../app';
-import { ICONS, coinTag, crest, esc, toast } from '../components';
-import { getState, lineupPlayers } from '../../core/state';
+import { ICON, card, coin, coins, crest, esc, myCrest, ring, toast, confetti } from '../components';
+import { getState } from '../../core/state';
 import {
-  claimDaily, claimMission, dailyAmount, dailyAvailable, nextOpponent, teamRating, visibleMissions, PACKS, currentStageIndex, MAX_SQUAD,
+  claimDaily, claimMission, dailyAmount, dailyAvailable, nearestMissions, nextOpponent, teamRating, upgradeOptions,
 } from '../../core/progression';
 import { STAGES } from '../../data/world';
-import { playerOverall } from '../../data/players';
 import { sfx } from '../../game/sound';
-import { openPrematch } from './matches';
+import { openPrematch } from './prematch';
 
 registerScreen('home', (ctx) => {
   const s = getState();
   const op = nextOpponent();
   const stage = STAGES[op.stageIndex];
   const rating = teamRating();
-  const tp = s.squad.reduce((a, p) => a + p.trainPoints, 0);
-  const missions = visibleMissions();
-  const cheapestPack = PACKS.filter((p) => currentStageIndex() >= p.stageReq).sort((a, b) => a.cost - b.cost)[0];
-  const diff = rating - op.rating;
-  const diffTxt = diff >= 4 ? '<span style="color:#c6ff3d">Favori</span>' : diff <= -6 ? '<span style="color:#ff3d7f">Très difficile</span>' : diff < 0 ? '<span style="color:#ffd23d">Difficile</span>' : '<span style="color:#19e3ff">Équilibré</span>';
+  const ups = upgradeOptions().slice(0, 6);
+  const goals = nearestMissions(2);
+  const gap = rating - op.rating;
+  const verdict = gap >= 3 ? ['Favori', 'grass'] : gap >= -2 ? ['Serré', 'sky'] : gap >= -6 ? ['Difficile', 'sun'] : ['Très dur', 'coral'];
+  const nextReward = op.coins + (s.records[op.id]?.wins ? 0 : op.coins);
 
-  ctx.root.innerHTML = `
-    <div class="hero" style="margin-top:6px">
-      <div class="row" style="justify-content:space-between;position:relative">
-        <div class="stage-tag">${esc(stage.name)} · Match ${op.index + 1}/4</div>
-        ${op.boss ? '<span class="chip boss-tag">BOSS</span>' : ''}
-      </div>
-      <div class="vs">
-        <div class="side">${crest(s.club.name, s.club.color, s.club.color2, 'team-crest')}<b>${esc(s.club.name)}</b><span class="rating-badge">${rating}</span></div>
-        <div class="vs-txt">VS</div>
-        <div class="side">${crest(op.name, op.color, op.color2, 'team-crest')}<b>${esc(op.name)}</b><span class="rating-badge">${op.rating}</span></div>
-      </div>
-      <div class="reward-row">
-        <span class="chip">${coinTag(op.coins, true)}</span>
-        <span class="chip" style="color:#19e3ff">+${op.xp} XP</span>
-        <span class="chip">${diffTxt}</span>
-      </div>
-      <button class="btn primary big block" data-play>${ICONS.play} Jouer le match</button>
+  ctx.root.innerHTML = `<div class="stagger">
+    <div class="power mt8">
+      <div class="big">${rating}</div>
+      <div class="grow"><div class="lbl">Puissance de l'équipe</div>
+        <div class="t-small">${gap >= 0 ? `Au niveau du prochain adversaire` : `Encore <b>${-gap}</b> point${-gap > 1 ? 's' : ''} pour l'égaler`}</div></div>
+      <span class="chip ${verdict[1]}">${verdict[0]}</span>
     </div>
+
+    <section class="hero mt16">
+      <div class="stripes"></div><div class="circle"></div>
+      <div class="kicker"><span>${esc(stage.name)} · ${op.boss ? 'Boss' : `Match ${op.index + 1}/4`}</span><span>${Math.round(op.duration / 60 * 10) / 10} min</span></div>
+      <div class="vs">
+        <div class="side">${myCrest()}<span class="num">${rating}</span><b>${esc(s.club.name)}</b></div>
+        <div class="vs-mid">VS</div>
+        <div class="side">${crest(op.name, op.color, op.color2)}<span class="num">${op.rating}</span><b>${esc(op.name)}</b></div>
+      </div>
+      <div class="rewards">
+        <span class="chip">${coins(nextReward)}</span>
+        <span class="chip sky">+${op.xp} XP</span>
+        ${!s.records[op.id]?.wins ? '<span class="chip sun">Bonus 1re victoire</span>' : ''}
+      </div>
+      <button class="btn coral big block" data-play>${ICON.play} Jouer</button>
+    </section>
 
     ${dailyAvailable() ? `<div class="daily">
-      <div class="gift" style="color:#0b1026">${ICONS.gift}</div>
-      <div class="grow"><b style="font-size:15px">Bonus quotidien</b><div class="muted" style="font-size:12px;font-weight:700;margin-top:3px">Série : jour ${Math.min(7, s.dailyStreak + 1)} · ${coinTag(dailyAmount(), true)}</div></div>
-      <button class="btn gold sm" data-daily>Récupérer</button>
+      <svg class="gift" viewBox="0 0 48 48"><rect x="7" y="20" width="34" height="22" rx="4" fill="#FF6B4A" stroke="#10291F" stroke-width="3"/><rect x="4" y="13" width="40" height="9" rx="3" fill="#FF8463" stroke="#10291F" stroke-width="3"/><path d="M24 13v29" stroke="#10291F" stroke-width="3"/><path d="M24 13c-4-8-12-7-11-2 .5 2 5 2 11 2zM24 13c4-8 12-7 11-2-.5 2-5 2-11 2z" fill="#FFFFFF" stroke="#10291F" stroke-width="3" stroke-linejoin="round"/></svg>
+      <div class="grow"><div class="t-h2">Bonus du jour</div><div class="t-small" style="color:var(--ink)">Jour ${Math.min(7, s.dailyStreak + 1)} de ta série · ${dailyAmount()} pièces</div></div>
+      <button class="btn sm" data-daily>Prendre</button>
     </div>` : ''}
 
-    <div class="section-title">Ton club</div>
-    <div class="tiles">
-      <button class="tile" data-go="team">
-        <div class="ico" style="background:rgba(25,227,255,0.15);color:#19e3ff">${ICONS.team}</div>
-        <div><b>Mon équipe</b><br><small>Note d'équipe ${rating} · ${s.squad.length}/${MAX_SQUAD} joueurs</small></div>
-      </button>
-      <button class="tile" data-go="training">
-        <div class="ico" style="background:rgba(198,255,61,0.15);color:#c6ff3d">${ICONS.train}</div>
-        ${tp > 0 ? `<span class="chip badge" style="background:#c6ff3d;color:#0b1026">${tp} pts</span>` : ''}
-        <div><b>Entraînement</b><br><small>${tp > 0 ? `${tp} point${tp > 1 ? 's' : ''} à attribuer` : 'Améliore tes joueurs'}</small></div>
-      </button>
-      <button class="tile" data-go="recruit">
-        <div class="ico" style="background:rgba(255,122,61,0.15);color:#ff7a3d">${ICONS.recruit}</div>
-        <div><b>Recrutement</b><br><small>Mercato &amp; recruteurs · dès ${cheapestPack ? cheapestPack.cost : 0}</small></div>
-      </button>
-      <button class="tile" data-go="matches">
-        <div class="ico" style="background:rgba(143,123,255,0.18);color:#8f7bff">${ICONS.trophy}</div>
-        <div><b>Compétitions</b><br><small>${esc(stage.name)}</small></div>
-      </button>
-    </div>
+    <div class="sec"><h2 class="t-h2">À améliorer</h2><button data-go-train>Entraînement</button></div>
+    ${ups.length ? `<div class="up-strip">${ups.map(({ player, reason }) => `<button class="up-item" data-up="${player.id}">
+        ${card(player, { size: 'sm', tp: true })}
+        <span class="why">${reason === 'points' ? `${player.trainPoints} pts gratuits` : 'Améliorable'}</span>
+      </button>`).join('')}</div>`
+    : `<div class="panel row"><div class="grow t-body">Rien à améliorer pour l'instant. Joue un match pour gagner des pièces et de l'expérience.</div></div>`}
 
-    <div class="section-title">Objectifs <span>${missions.filter((m) => m.progress >= m.goal).length} prêt(s)</span></div>
-    ${missions.map((m) => {
-      const done = m.progress >= m.goal;
-      return `<div class="mission ${done ? 'done' : ''}">
-        <div class="grow">
-          <div class="row" style="justify-content:space-between"><div class="m-label">${m.label}</div><span class="m-prog">${m.progress}/${m.goal}</span></div>
-          <div class="bar"><i style="width:${(m.progress / m.goal) * 100}%"></i></div>
-        </div>
-        ${done ? `<button class="btn primary sm" data-claim="${m.id}">${coinTag(m.reward, true)}</button>` : `<span class="chip" style="opacity:0.8">${coinTag(m.reward, true)}</span>`}
+    <div class="sec"><h2 class="t-h2">Objectifs proches</h2><button data-go-goals>Tout voir</button></div>
+    ${goals.map((m) => {
+      const ready = m.progress >= m.goal;
+      return `<div class="goal ${ready ? 'ready' : ''}">
+        ${ring(m.progress / m.goal, ready ? '✓' : `${Math.round((m.progress / m.goal) * 100)}%`)}
+        <div class="grow"><div class="gt">${m.label}</div><div class="gs">${m.progress} / ${m.goal}</div></div>
+        ${ready ? `<button class="btn grass sm" data-claim="${m.id}">${coin(true)} ${m.reward}</button>` : `<span class="chip">${coins(m.reward)}</span>`}
       </div>`;
-    }).join('') || '<div class="empty">Tous les objectifs sont accomplis. Légendaire !</div>'}
-
-    <div class="section-title">Onze de départ</div>
-    <div class="card" style="display:flex;gap:6px;justify-content:space-between;padding:12px" data-go="team">
-      ${lineupPlayers().map((p) => `<div style="text-align:center;flex:1;min-width:0"><div class="muted" style="font-size:10px;font-weight:900">${p.pos}</div><div style="font-size:22px;font-weight:900;font-style:italic">${playerOverall(p)}</div><div style="font-size:10.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name.split(' ')[1] ?? p.name)}</div></div>`).join('')}
-    </div>
-  `;
+    }).join('') || '<div class="empty">Tous les objectifs sont accomplis.</div>'}
+  </div>`;
 
   ctx.root.querySelector('[data-play]')!.addEventListener('click', () => { sfx.click(); openPrematch(op.id); });
-  ctx.root.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => {
-    sfx.click();
-    ctx.go({ name: b.dataset.go } as never);
-  }));
+  ctx.root.querySelector('[data-go-train]')!.addEventListener('click', () => ctx.go({ name: 'training' }));
+  ctx.root.querySelector('[data-go-goals]')!.addEventListener('click', () => ctx.go({ name: 'progress', tab: 'goals' }));
+  ctx.root.querySelectorAll<HTMLElement>('[data-up]').forEach((b) => b.addEventListener('click', () => ctx.go({ name: 'training', id: b.dataset.up })));
   ctx.root.querySelector('[data-daily]')?.addEventListener('click', () => {
     const n = claimDaily();
-    if (n) { sfx.coin(); toast(`${coinTag(n)} Bonus quotidien récupéré !`, 'good'); ctx.refresh(); }
+    if (!n) return;
+    sfx.coin();
+    confetti(50, 0.4);
+    toast(`+${n} pièces · bonus du jour`, 'good');
+    ctx.refresh();
   });
   ctx.root.querySelectorAll<HTMLElement>('[data-claim]').forEach((b) => b.addEventListener('click', () => {
     const n = claimMission(b.dataset.claim!);
-    if (n) { sfx.coin(); toast(`Objectif accompli ! +${n} pièces`, 'good'); ctx.refresh(); }
+    if (!n) return;
+    sfx.coin();
+    confetti(40, 0.6);
+    toast(`Objectif accompli · +${n} pièces`, 'good');
+    ctx.refresh();
   }));
 });
