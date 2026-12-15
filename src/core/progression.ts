@@ -7,6 +7,7 @@ import {
 import { ALL_OPPONENTS, STAGES, getOpponent } from '../data/world';
 import { REAL_PLAYERS, isReal, realize } from '../data/realPlayers';
 import { chemistry } from './chemistry';
+import { evaluateChallenges } from './challenges';
 
 // ---------------- Ratings ----------------
 /** Team power: average overall of the starters plus the nations bonus. */
@@ -82,6 +83,7 @@ export interface RewardSummary {
   unlocked: string | null;
   trophy: string | null;
   streak: number;
+  challenges: { label: string; reward: number }[];
 }
 
 export function starsFor(gf: number, ga: number): number {
@@ -117,8 +119,13 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   const levelUps: RewardSummary['levelUps'] = [];
   let unlocked: string | null = null;
   let trophy: string | null = null;
+  let challenges: { label: string; reward: number }[] = [];
 
   update((st) => {
+    if (!r.forfeit) {
+      const lineup = st.lineup.map((id) => st.squad.find((p) => p.id === id)!).filter(Boolean);
+      challenges = evaluateChallenges(st, { outcome, gf: r.goalsFor, ga: r.goalsAgainst, tactic: r.tactic ?? 'balanced', lineup, scorers: r.scorers });
+    }
     st.coins += coins;
     st.clubXp += clubXp;
     st.streak = streak;
@@ -162,7 +169,7 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   });
 
   return {
-    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars, streak,
+    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars, streak, challenges,
     newStars: stars > (prevRecord?.stars ?? 0), firstWin, levelUps, unlocked, trophy,
   };
 }
@@ -234,20 +241,20 @@ export interface PackDef {
 }
 
 export const PACKS: PackDef[] = [
-  { id: 'street', name: 'Recrue de quartier', desc: 'Des talents bruts repérés dans la rue.', cost: 150, stageReq: 0, odds: { common: 75, rare: 21, epic: 4, legendary: 0 }, color: '#ff7a3d' },
-  { id: 'regional', name: 'Détection régionale', desc: 'Les meilleurs espoirs de la région.', cost: 600, stageReq: 2, odds: { common: 25, rare: 55, epic: 17, legendary: 3 }, color: '#3dd6ff' },
-  { id: 'elite', name: 'Scout international', desc: 'Des stars venues du monde entier.', cost: 1800, stageReq: 4, odds: { common: 0, rare: 40, epic: 45, legendary: 15 }, color: '#8f7bff' },
-  { id: 'legend', name: 'Chasseur de légendes', desc: 'Uniquement des joueurs épiques et légendaires.', cost: 5000, stageReq: 5, odds: { common: 0, rare: 0, epic: 70, legendary: 30 }, color: '#ffd23d' },
+  { id: 'street', name: 'Recrue de quartier', desc: 'Des talents bruts repérés dans la rue.', cost: 150, stageReq: 0, odds: { common: 75, rare: 21, epic: 4, legendary: 0 }, color: '#FF6B4A' },
+  { id: 'regional', name: 'Détection régionale', desc: 'Les meilleurs espoirs de la région.', cost: 600, stageReq: 2, odds: { common: 25, rare: 55, epic: 17, legendary: 3 }, color: '#8FD3F4' },
+  { id: 'elite', name: 'Scout international', desc: 'Des stars venues du monde entier.', cost: 1800, stageReq: 4, odds: { common: 0, rare: 40, epic: 45, legendary: 15 }, color: '#2F9E44' },
+  { id: 'legend', name: 'Chasseur de légendes', desc: 'Uniquement des joueurs épiques et légendaires.', cost: 5000, stageReq: 5, odds: { common: 0, rare: 0, epic: 70, legendary: 30 }, color: '#FFC93C' },
 ];
 
 export const MAX_SQUAD = 20;
 
-export function recruit(packId: string): Player | string {
+export function recruit(packId: string, free = false): Player | string {
   const pack = PACKS.find((p) => p.id === packId);
   const s = getState();
   if (!pack) return 'Pack inconnu';
   if (currentStageIndex() < pack.stageReq) return 'Pack verrouillé';
-  if (s.coins < pack.cost) return 'Pas assez de pièces';
+  if (!free && s.coins < pack.cost) return 'Pas assez de pièces';
   if (s.squad.length >= MAX_SQUAD) return `Effectif complet (${MAX_SQUAD} max). Libère un joueur.`;
   const rng = mulberry32((Date.now() ^ (s.nextId * 7919)) >>> 0);
   let roll = rng() * 100;
@@ -265,7 +272,7 @@ export function recruit(packId: string): Player | string {
   const target = Math.min(info.cap - 4, info.min + rng() * (info.max - info.min) + stageBoost);
   let player!: Player;
   update((st) => {
-    st.coins -= pack.cost;
+    if (!free) st.coins -= pack.cost;
     player = realize(createPlayer({ id: `p${st.nextId++}`, rng, rarity, pos, target }), rng, new Set(st.squad.map((x) => x.name)));
     st.squad.push(player);
     discover(st, player);
@@ -533,4 +540,39 @@ export function nearestMissions(n = 3): Mission[] {
   return visibleMissions()
     .sort((a, b) => b.progress / b.goal - a.progress / a.goal)
     .slice(0, n);
+}
+
+/** Best pack the club may open for free (the challenge reward), legends excluded. */
+export function rewardPackId(): string {
+  const stage = currentStageIndex();
+  const ok = PACKS.filter((p) => p.id !== 'legend' && stage >= p.stageReq);
+  return ok[ok.length - 1].id;
+}
+
+/** XP a card gives when it is recycled into another player. */
+export function recycleValue(p: Player): number {
+  const base = { common: 40, rare: 140, epic: 420, legendary: 1100 }[p.rarity];
+  let spent = p.xp;
+  for (let l = 1; l < p.level; l++) spent += xpForLevel(l);
+  return Math.round(base + spent * 0.6);
+}
+
+/** Removes a bench card and turns it into experience for another player. */
+export function recyclePlayer(sourceId: string, targetId: string): { xp: number; levels: number } | string {
+  const s = getState();
+  if (s.lineup.includes(sourceId)) return 'Retire-le d\'abord du onze de départ.';
+  const src = s.squad.find((x) => x.id === sourceId);
+  const dst = s.squad.find((x) => x.id === targetId);
+  if (!src || !dst || src === dst) return 'Joueur introuvable';
+  if (dst.level >= MAX_LEVEL) return 'Ce joueur est déjà au niveau maximum';
+  const xp = recycleValue(src);
+  let levels = 0;
+  update((st) => {
+    st.squad = st.squad.filter((x) => x.id !== sourceId);
+    const t = st.squad.find((x) => x.id === targetId)!;
+    const before = t.level;
+    addPlayerXp(t, xp);
+    levels = t.level - before;
+  });
+  return { xp, levels };
 }

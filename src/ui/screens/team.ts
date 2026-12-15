@@ -1,7 +1,7 @@
 import { registerScreen } from '../app';
 import { ICON, STAT_COLOR, card, coins, confirmDialog, esc, listRow, sheet, toast } from '../components';
 import { getState, findPlayer } from '../../core/state';
-import { autoLineup, releasePlayer, sellValue, setLineupSlot, teamRating, MAX_SQUAD } from '../../core/progression';
+import { autoLineup, releasePlayer, sellValue, setLineupSlot, teamRating, MAX_SQUAD, recycleValue, recyclePlayer } from '../../core/progression';
 import { LINEUP_SLOTS } from '../../data/world';
 import { POSITION_LABEL, RARITY_INFO, STAT_LABEL, playerOverall, xpForLevel, MAX_LEVEL } from '../../data/players';
 import { STAT_KEYS } from '../../core/types';
@@ -101,6 +101,8 @@ registerScreen('player', (ctx, route) => {
       <button class="btn grow" data-lineup>${slot >= 0 ? 'Changer de poste' : 'Titulariser'}</button>
       <button class="btn grow ${slot >= 0 ? 'off' : ''}" data-release>Libérer · ${coins(sellValue(p))}</button>
     </div>
+    ${slot < 0 ? `<button class="btn sky block mt12" data-recycle>${ICON.bolt} Recycler en expérience · +${recycleValue(p)} XP</button>
+    <p class="t-small mt8">Le joueur quitte le club et donne son expérience à un coéquipier de ton choix.</p>` : ''}
   `;
   ctx.root.querySelector('[data-back]')!.addEventListener('click', () => ctx.back());
   ctx.root.querySelector('[data-upgrade]')!.addEventListener('click', () => ctx.go({ name: 'training', id: p.id }));
@@ -114,6 +116,24 @@ registerScreen('player', (ctx, route) => {
       m.close();
       toast(`${esc(p.name)} est titulaire`, 'good');
       ctx.refresh();
+    }));
+  });
+  ctx.root.querySelector('[data-recycle]')?.addEventListener('click', () => {
+    const xp = recycleValue(p);
+    const st = getState();
+    const targets = st.squad.filter((x) => x.id !== p.id && x.level < MAX_LEVEL)
+      .sort((a, b) => (st.lineup.includes(b.id) ? 1 : 0) - (st.lineup.includes(a.id) ? 1 : 0) || playerOverall(b) - playerOverall(a));
+    const m = sheet(`<h2 class="t-title">Donner +${xp} XP à…</h2>
+      ${targets.map((t) => listRow(t, `<span class="chip ${st.lineup.includes(t.id) ? 'grass' : ''}">${st.lineup.includes(t.id) ? 'Titulaire' : `Niv ${t.level}`}</span>`, `data-tg="${t.id}"`)).join('')}
+      <p class="t-small">${esc(p.name)} quittera le club.</p>`);
+    m.el.querySelectorAll<HTMLElement>('[data-tg]').forEach((b) => b.addEventListener('click', () => {
+      const res = recyclePlayer(p.id, b.dataset.tg!);
+      m.close();
+      if (typeof res === 'string') { toast(res, 'bad'); return; }
+      const t = findPlayer(b.dataset.tg!)!;
+      sfx.upgrade();
+      toast(`${esc(t.name)} : +${res.xp} XP${res.levels ? ` · +${res.levels} niveau${res.levels > 1 ? 'x' : ''}` : ''}`, 'good');
+      ctx.go({ name: 'player', id: t.id });
     }));
   });
   ctx.root.querySelector('[data-release]')!.addEventListener('click', async () => {

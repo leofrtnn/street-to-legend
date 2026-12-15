@@ -1,6 +1,6 @@
 import { registerScreen } from '../app';
 import { ICON, card, coin, coins, crest, esc, myCrest, ring, toast, confetti } from '../components';
-import { getState } from '../../core/state';
+import { getState, update } from '../../core/state';
 import {
   claimDaily, claimMission, dailyAmount, dailyAvailable, nearestMissions, nextOpponent, teamRating, upgradeOptions,
 } from '../../core/progression';
@@ -9,6 +9,9 @@ import { chemistry } from '../../core/chemistry';
 import { lineupPlayers } from '../../core/state';
 import { sfx } from '../../game/sound';
 import { openPrematch } from './prematch';
+import { todayChallenges } from '../../core/challenges';
+import { PACKS, recruit, rewardPackId } from '../../core/progression';
+import { openPack } from './collection';
 
 registerScreen('home', (ctx) => {
   const s = getState();
@@ -17,6 +20,10 @@ registerScreen('home', (ctx) => {
   const rating = teamRating();
   const chem = chemistry(lineupPlayers());
   const streak = s.streak ?? 0;
+  const ch = todayChallenges(op.coins);
+  const chDone = ch.list.filter((c) => c.done).length;
+  const packId = rewardPackId();
+  const pack = PACKS.find((p) => p.id === packId)!;
   const ups = upgradeOptions().slice(0, 6);
   const goals = nearestMissions(2);
   const gap = rating - op.rating;
@@ -54,6 +61,20 @@ registerScreen('home', (ctx) => {
       <button class="btn sm" data-daily>Prendre</button>
     </div>` : ''}
 
+    <div class="sec"><h2 class="t-h2">Défis du jour</h2><span class="t-label">${chDone}/3</span></div>
+    <div class="panel challenges">
+      ${ch.list.map((c) => `<div class="chl ${c.done ? 'done' : ''}">
+        <span class="ck">${c.done ? ICON.check : ''}</span>
+        <div class="grow"><div class="gt">${esc(c.label)}</div>${c.goal > 1 ? `<div class="bar mt8"><i style="width:${(c.progress / c.goal) * 100}%"></i></div>` : ''}</div>
+        <span class="chip ${c.done ? 'grass' : ''}">${c.done ? 'Gagné' : coins(c.reward)}</span>
+      </div>`).join('')}
+      <div class="chl-pack ${chDone === 3 && !ch.packClaimed ? 'ready' : ''}">
+        <div class="mini-pack" style="--pc:${pack.color}"></div>
+        <div class="grow"><div class="gt">${ch.packClaimed ? 'Pack du jour ouvert' : `Les 3 défis : pack ${esc(pack.name)} offert`}</div><div class="gs">${ch.packClaimed ? 'Reviens demain pour de nouveaux défis' : 'Nouveaux défis chaque jour'}</div></div>
+        ${chDone === 3 && !ch.packClaimed ? '<button class="btn sun sm" data-free-pack>Ouvrir</button>' : ''}
+      </div>
+    </div>
+
     <div class="sec"><h2 class="t-h2">À améliorer</h2><button data-go-train>Entraînement</button></div>
     ${ups.length ? `<div class="up-strip">${ups.map(({ player, reason }) => `<button class="up-item" data-up="${player.id}">
         ${card(player, { size: 'sm', tp: true })}
@@ -72,6 +93,12 @@ registerScreen('home', (ctx) => {
     }).join('') || '<div class="empty">Tous les objectifs sont accomplis.</div>'}
   </div>`;
 
+  ctx.root.querySelector('[data-free-pack]')?.addEventListener('click', () => {
+    const res = recruit(packId, true);
+    if (typeof res === 'string') { toast(res, 'bad'); return; }
+    update((st) => { if (st.challenges) st.challenges.packClaimed = true; });
+    openPack(res, pack.color, PACKS.indexOf(pack), ctx);
+  });
   ctx.root.querySelector('[data-play]')!.addEventListener('click', () => { sfx.click(); openPrematch(op.id); });
   ctx.root.querySelector('[data-go-train]')!.addEventListener('click', () => ctx.go({ name: 'training' }));
   ctx.root.querySelector('[data-go-goals]')!.addEventListener('click', () => ctx.go({ name: 'progress', tab: 'goals' }));

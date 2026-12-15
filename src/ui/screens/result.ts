@@ -34,17 +34,19 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       <div class="total">${coin()} <span data-total>+0</span></div>
     </div>
 
+    ${r.challenges.map((c) => `<div class="news grass">${ICON.check} Défi réussi : ${esc(c.label)} · +${c.reward}</div>`).join('')}
     ${r.streak >= 2 ? `<div class="news coral">${ICON.bolt} ${r.streak} victoires de suite · bonus de série +${Math.min(r.streak - 1, 5) * 10} %</div>` : ''}
     ${r.trophy ? `<div class="news sun">${ICON.trophy} Trophée remporté : ${esc(r.trophy)}</div>` : ''}
     ${r.unlocked ? `<div class="news sky">${ICON.arrow} ${esc(r.unlocked)}</div>` : ''}
-    ${r.levelUps.map((l) => `<div class="news grass">${ICON.bolt} ${esc(l.name)} passe niveau ${l.level} · +${TRAIN_POINTS_PER_LEVEL} pts</div>`).join('')}
+    ${r.levelUps.length === 1 ? `<div class="news grass">${ICON.bolt} ${esc(r.levelUps[0].name)} passe niveau ${r.levelUps[0].level} · +${TRAIN_POINTS_PER_LEVEL} pts</div>`
+      : r.levelUps.length > 1 ? `<div class="news grass">${ICON.bolt} <span>${r.levelUps.length} joueurs montent de niveau · +${TRAIN_POINTS_PER_LEVEL} pts chacun<small>${r.levelUps.map((l) => esc(l.name.split(' ').slice(-1)[0])).join(', ')}</small></span></div>` : ''}
 
     <div class="col mt24">
       ${r.outcome === 'win' && next.id !== op.id
         ? `<button class="btn coral big block" data-next>${ICON.play} ${esc(next.name)}</button>`
         : `<button class="btn coral big block" data-retry>${ICON.play} Rejouer</button>`}
       <div class="row">
-        <button class="btn grow ${canUpgrade ? 'grass' : ''}" data-train>${ICON.bolt} Améliorer${canUpgrade ? ` (${canUpgrade})` : ''}</button>
+        <button class="btn grow ${canUpgrade ? 'grass' : ''}" data-train>${ICON.bolt} Améliorer${canUpgrade ? ` <span class="cnt">${canUpgrade}</span>` : ''}</button>
         <button class="btn grow" data-home>${ICON.home} Accueil</button>
       </div>
       <p class="t-small center">Puissance ${teamRating()} · Adversaire ${op.rating}</p>

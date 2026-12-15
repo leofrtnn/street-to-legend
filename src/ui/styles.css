@@ -520,3 +520,20 @@ button.pc:active { transform: scale(0.96) rotate(-1deg); }
 .ev .ico .head svg { width: 100%; height: 100%; }
 .ev.goal-us .ico { overflow: hidden; }
 .news.coral { background: #FFE3DB; }
+
+/* ---------------- Défis du jour ---------------- */
+.challenges { padding: 6px 16px; }
+.chl { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 2px solid var(--line); }
+.chl .gt, .chl-pack .gt { font-weight: 700; font-size: 16px; line-height: 1.2; }
+.chl-pack .gs { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.chl .ck { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 2.5px solid var(--line); display: grid; place-items: center; color: #fff; }
+.chl .ck svg { width: 16px; height: 16px; }
+.chl.done .ck { background: var(--grass); border-color: var(--grass-d); animation: pop 0.4s var(--ease); }
+.chl.done .gt { color: var(--ink-2); text-decoration: line-through; text-decoration-thickness: 2px; }
+.chl .bar { height: 6px; }
+.chl-pack { display: flex; align-items: center; gap: 12px; padding: 12px 0 10px; }
+.chl-pack .mini-pack { width: 30px; height: 40px; flex: none; border-radius: 5px; background: var(--pc); border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 rgba(16,41,31,0.15); transform: rotate(-6deg); }
+.chl-pack.ready .mini-pack { animation: wiggle 1.4s ease-in-out infinite; }
+@keyframes wiggle { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.08); } }
+.news small { display: block; font-weight: 500; font-size: 13px; opacity: 0.8; margin-top: 2px; }
+.btn .cnt { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #fff; color: var(--grass-d); font-size: 14px; margin-left: 2px; }

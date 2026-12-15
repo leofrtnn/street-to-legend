@@ -140,7 +140,7 @@ function packsTab(el: HTMLElement, ctx: ScreenCtx): void {
 }
 
 /** Pack opening: shake, burst, then the card flips in front of rotating rays. */
-function openPack(p: Player, color: string, tier: number, ctx: ScreenCtx): void {
+export function openPack(p: Player, color: string, tier: number, ctx: ScreenCtx): void {
   sfx.click();
   const m = sheet(`<div class="opening" data-stage><div class="pk">${packSvg(color, 'TOUCHE', tier)}</div></div>
     <p class="t-label center" data-hint>Ouverture…</p>`, { center: true, dismissable: false });

@@ -72,6 +72,7 @@ export interface GameState {
   bestStreak?: number;
   album?: string[]; // names of every real player ever owned
   albumClaimed?: number[];
+  challenges?: { day: string; list: import('./challenges').Challenge[]; packClaimed: boolean };
 }
 
 export interface OpponentDef {
@@ -104,4 +105,5 @@ export interface MatchResult {
   goalsAgainst: number;
   scorers: string[]; // player ids of own goals scored
   forfeit: boolean;
+  tactic?: 'attack' | 'balanced' | 'defense';
 }

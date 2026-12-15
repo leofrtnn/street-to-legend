@@ -22,7 +22,7 @@ export function playMatch(opId: string): void {
   if (!s.settings.manualPlay) {
     const result = simulateMatch(lineupPlayers(), opponentSquad(op), mulberry32((Date.now() ^ (s.nextId * 2654435761)) >>> 0), s.tactic ?? 'balanced');
     runSimulation(op, result, () => {
-      const summary = applyMatchResult({ opponentId: op.id, goalsFor: result.goalsFor, goalsAgainst: result.goalsAgainst, scorers: result.scorers, forfeit: false });
+      const summary = applyMatchResult({ opponentId: op.id, goalsFor: result.goalsFor, goalsAgainst: result.goalsAgainst, scorers: result.scorers, forfeit: false, tactic: s.tactic ?? 'balanced' });
       showResult(opId, result.goalsFor, result.goalsAgainst, summary, result.mvp);
     });
     return;
