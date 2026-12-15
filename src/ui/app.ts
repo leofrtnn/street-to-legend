@@ -8,7 +8,7 @@ export type Route =
   | { name: 'team' }
   | { name: 'player'; id: string }
   | { name: 'training'; id?: string }
-  | { name: 'collection'; tab?: 'cards' | 'market' | 'packs' }
+  | { name: 'collection'; tab?: 'cards' | 'album' | 'market' | 'packs' }
   | { name: 'progress'; tab?: 'path' | 'goals' | 'rank'; focus?: string }
   | { name: 'onboarding' };
 

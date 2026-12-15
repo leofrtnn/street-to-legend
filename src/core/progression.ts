@@ -5,13 +5,24 @@ import {
   MAX_LEVEL, RARITY_INFO, createPlayer, mulberry32, randomName, playerOverall, upgradeCost, xpForLevel,
 } from '../data/players';
 import { ALL_OPPONENTS, STAGES, getOpponent } from '../data/world';
-import { realize } from '../data/realPlayers';
+import { REAL_PLAYERS, isReal, realize } from '../data/realPlayers';
+import { chemistry } from './chemistry';
 
 // ---------------- Ratings ----------------
+/** Team power: average overall of the starters plus the nations bonus. */
 export function teamRating(players: Player[] = lineupPlayers()): number {
   if (!players.length) return 0;
-  return Math.round(players.reduce((a, p) => a + playerOverall(p), 0) / players.length);
+  return Math.round(players.reduce((a, p) => a + playerOverall(p), 0) / players.length) + chemistry(players).bonus;
 }
+
+/** Adds real players to the album (first time they join the club). */
+export function discover(st: GameState, ...players: Player[]): void {
+  st.album = st.album ?? [];
+  for (const p of players) if (isReal(p.name) && !st.album.includes(p.name)) st.album.push(p.name);
+}
+
+export const ALBUM_STEPS = [10, 25, 50, 80, 120, 160, REAL_PLAYERS.length];
+export const ALBUM_REWARDS = [200, 500, 1200, 2500, 5000, 9000, 20000];
 
 // ---------------- Club level ----------------
 export function clubLevelInfo(xp = getState().clubXp): { level: number; cur: number; need: number } {
@@ -70,6 +81,7 @@ export interface RewardSummary {
   levelUps: { name: string; level: number }[];
   unlocked: string | null;
   trophy: string | null;
+  streak: number;
 }
 
 export function starsFor(gf: number, ga: number): number {
@@ -95,6 +107,8 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
     if (r.goalsAgainst === 0 && outcome === 'win') breakdown.push({ label: 'Clean sheet', value: Math.round(op.coins * 0.2) });
     if (firstWin) breakdown.push({ label: 'Première victoire', value: op.coins });
   }
+  const streak = !r.forfeit && outcome === 'win' ? (s.streak ?? 0) + 1 : 0;
+  if (streak >= 2) breakdown.push({ label: `Série de ${streak} victoires`, value: Math.round(op.coins * 0.1 * Math.min(streak - 1, 5)) });
   const coins = breakdown.reduce((a, b) => a + b.value, 0);
   const xpMult = r.forfeit ? 0 : outcome === 'win' ? 1 : outcome === 'draw' ? 0.6 : 0.35;
   const playerXp = Math.round(op.xp * xpMult);
@@ -107,6 +121,8 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   update((st) => {
     st.coins += coins;
     st.clubXp += clubXp;
+    st.streak = streak;
+    st.bestStreak = Math.max(st.bestStreak ?? 0, streak);
     st.stats.goalsFor += r.goalsFor;
     st.stats.goalsAgainst += r.goalsAgainst;
     if (outcome === 'win') st.stats.wins++;
@@ -146,7 +162,7 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   });
 
   return {
-    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars,
+    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars, streak,
     newStars: stars > (prevRecord?.stars ?? 0), firstWin, levelUps, unlocked, trophy,
   };
 }
@@ -252,6 +268,7 @@ export function recruit(packId: string): Player | string {
     st.coins -= pack.cost;
     player = realize(createPlayer({ id: `p${st.nextId++}`, rng, rarity, pos, target }), rng, new Set(st.squad.map((x) => x.name)));
     st.squad.push(player);
+    discover(st, player);
     st.stats.recruits++;
   });
   return player;
@@ -287,24 +304,40 @@ export function setLineupSlot(slot: number, playerId: string): void {
 }
 
 /** Re-assigns each slot to the best-fitting players by overall. */
+/**
+ * Best line-up: tries the strongest candidates for every slot and keeps the
+ * combination with the highest power, nations bonus included.
+ */
 export function autoLineup(): void {
   update((st) => {
     const slots: Position[] = ['GK', 'DEF', 'DEF', 'MID', 'ATT'];
-    const used = new Set<string>();
-    const result: string[] = [];
-    // first pass: natural position
-    slots.forEach((pos, i) => {
-      const best = st.squad
-        .filter((p) => !used.has(p.id) && p.pos === pos)
-        .sort((a, b) => playerOverall(b) - playerOverall(a))[0];
-      if (best) { used.add(best.id); result[i] = best.id; }
+    const byOvr = [...st.squad].sort((a, b) => playerOverall(b) - playerOverall(a));
+    const cands = slots.map((pos) => {
+      const nat = byOvr.filter((p) => p.pos === pos).slice(0, pos === 'DEF' ? 6 : 5);
+      const other = byOvr.filter((p) => p.pos !== pos && (pos !== 'GK' && p.pos !== 'GK')).slice(0, 2);
+      const list = [...nat, ...other];
+      return list.length ? list : byOvr.slice(0, 3);
     });
-    slots.forEach((_, i) => {
-      if (result[i]) return;
-      const best = st.squad.filter((p) => !used.has(p.id)).sort((a, b) => playerOverall(b) - playerOverall(a))[0];
-      if (best) { used.add(best.id); result[i] = best.id; }
-    });
-    st.lineup = result;
+    let best: Player[] = [];
+    let bestScore = -1;
+    const pick: Player[] = [];
+    const rec = (i: number) => {
+      if (i === slots.length) {
+        const avg = pick.reduce((a, p) => a + playerOverall(p), 0) / pick.length;
+        const offPos = pick.filter((p, k) => p.pos !== slots[k]).length;
+        const score = avg + chemistry(pick).bonus - offPos * 0.6;
+        if (score > bestScore) { bestScore = score; best = [...pick]; }
+        return;
+      }
+      for (const p of cands[i]) {
+        if (pick.includes(p)) continue;
+        pick.push(p);
+        rec(i + 1);
+        pick.pop();
+      }
+    };
+    rec(0);
+    if (best.length === slots.length) st.lineup = best.map((p) => p.id);
   });
 }
 
@@ -360,6 +393,8 @@ export function allMissions(s: GameState = getState()): Mission[] {
     ...tiered('rec', (n) => `Recruter ${n} joueur${n > 1 ? 's' : ''}`, s.stats.recruits, [1, 5, 15], [80, 300, 900]),
     ...tiered('troph', (n) => `Remporter ${n} trophée${n > 1 ? 's' : ''}`, s.stats.trophies, [1, 3, 6], [300, 1500, 5000]),
     ...tiered('rating', (n) => `Atteindre une note d'équipe de ${n}`, bestRating, [30, 45, 60, 75, 90], [100, 300, 800, 2000, 5000]),
+    ...tiered('album', (n) => `Découvrir ${n} joueurs dans l'album`, (s.album ?? []).length, ALBUM_STEPS, ALBUM_REWARDS),
+    ...tiered('streak', (n) => `Enchaîner ${n} victoires`, s.bestStreak ?? 0, [3, 5, 10], [150, 500, 2000]),
   ];
 }
 
@@ -472,6 +507,7 @@ export function buyFromMarket(id: string): Player | string {
     st.market.players = st.market.players.filter((x) => x.id !== id);
     bought = { ...p, id: `p${st.nextId++}` };
     st.squad.push(bought);
+    discover(st, bought);
     st.stats.recruits++;
   });
   return bought;

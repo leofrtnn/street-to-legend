@@ -5,6 +5,8 @@ import {
   claimDaily, claimMission, dailyAmount, dailyAvailable, nearestMissions, nextOpponent, teamRating, upgradeOptions,
 } from '../../core/progression';
 import { STAGES } from '../../data/world';
+import { chemistry } from '../../core/chemistry';
+import { lineupPlayers } from '../../core/state';
 import { sfx } from '../../game/sound';
 import { openPrematch } from './prematch';
 
@@ -13,6 +15,8 @@ registerScreen('home', (ctx) => {
   const op = nextOpponent();
   const stage = STAGES[op.stageIndex];
   const rating = teamRating();
+  const chem = chemistry(lineupPlayers());
+  const streak = s.streak ?? 0;
   const ups = upgradeOptions().slice(0, 6);
   const goals = nearestMissions(2);
   const gap = rating - op.rating;
@@ -23,13 +27,13 @@ registerScreen('home', (ctx) => {
     <div class="power mt8">
       <div class="big">${rating}</div>
       <div class="grow"><div class="lbl">Puissance de l'équipe</div>
-        <div class="t-small">${gap >= 0 ? `Au niveau du prochain adversaire` : `Encore <b>${-gap}</b> point${-gap > 1 ? 's' : ''} pour l'égaler`}</div></div>
+        <div class="t-small">${gap >= 0 ? `Au niveau du prochain adversaire` : `Encore <b>${-gap}</b> point${-gap > 1 ? 's' : ''} pour l'égaler`}${chem.bonus ? ` · dont <b>+${chem.bonus}</b> collectif` : ''}</div></div>
       <span class="chip ${verdict[1]}">${verdict[0]}</span>
     </div>
 
     <section class="hero mt16">
       <div class="stripes"></div><div class="circle"></div>
-      <div class="kicker"><span>${esc(stage.name)} · ${op.boss ? 'Boss' : `Match ${op.index + 1}/4`}</span><span>${Math.round(op.duration / 60 * 10) / 10} min</span></div>
+      <div class="kicker"><span>${esc(stage.name)} · ${op.boss ? 'Boss' : `Match ${op.index + 1}/4`}</span><span>${streak >= 2 ? `<span class="streak">${streak} victoires de suite</span>` : ''}</span></div>
       <div class="vs">
         <div class="side">${myCrest()}<span class="num">${rating}</span><b>${esc(s.club.name)}</b></div>
         <div class="vs-mid">VS</div>
@@ -39,6 +43,7 @@ registerScreen('home', (ctx) => {
         <span class="chip">${coins(nextReward)}</span>
         <span class="chip sky">+${op.xp} XP</span>
         ${!s.records[op.id]?.wins ? '<span class="chip sun">Bonus 1re victoire</span>' : ''}
+        ${streak >= 1 ? `<span class="chip coral">Série +${Math.min(streak, 5) * 10} %</span>` : ''}
       </div>
       <button class="btn coral big block" data-play>${ICON.play} Jouer</button>
     </section>

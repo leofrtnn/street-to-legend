@@ -67,6 +67,11 @@ export interface GameState {
   settings: { sound: boolean; vibration: boolean; manualPlay?: boolean };
   nextId: number;
   market: { players: Player[]; refreshedAt: number };
+  tactic?: 'attack' | 'balanced' | 'defense';
+  streak?: number;
+  bestStreak?: number;
+  album?: string[]; // names of every real player ever owned
+  albumClaimed?: number[];
 }
 
 export interface OpponentDef {

@@ -44,7 +44,9 @@ La CLI Capacitor 7 demande Node.js 20 ou plus récent.
 2. **Gagner** des pièces (victoire, buts, clean sheet, bonus de 1re victoire) et de l'XP.
 3. **Améliorer** : chaque stat +1 contre des pièces, ou avec les points d'entraînement gagnés en montant de niveau (+4 par niveau). Les remplaçants gagnent aussi 50 % de l'XP.
 4. **Recruter** des joueurs plus rares (plafond 60 / 76 / 90 / 99 selon la rareté) : au **Mercato** (4 joueurs au choix, renouvelés toutes les 2 h ou contre des pièces) ou via 4 recruteurs aléatoires. Effectif jusqu'à 20 joueurs.
-5. **Débloquer** l'adversaire suivant, puis la compétition suivante en battant le boss.
+5. **Choisir sa tactique** avant chaque match (offensive, équilibrée, défensive) et aligner des joueurs d'un même pays pour un bonus collectif (+1 à +5 de puissance).
+6. **Compléter l'album** des vrais joueurs (paliers récompensés) et enchaîner les victoires (bonus de série jusqu'à +50 % de pièces).
+7. **Débloquer** l'adversaire suivant, puis la compétition suivante en battant le boss.
 
 Six étapes de 4 adversaires chacune (notes de 14 à 90, environ 130 à 175 matchs pour devenir champion du monde) (le 4e est un boss) : Quartier → Terrains locaux → Régional → National → Europe → Monde. Chaque étape a son terrain (bitume, pelouse de quartier, stades, nocturne…), des adversaires plus forts et de meilleures récompenses. Il y a aussi des objectifs à récupérer, un bonus quotidien avec série et un classement mondial.
 
@@ -79,6 +81,7 @@ src/
   core/
     types.ts              modèles (Player, GameState, …)
     state.ts              état global + sauvegarde automatique (localStorage)
+    chemistry.ts          bonus collectif par nation, tactiques
     simulate.ts           simulation des matchs (buts, buteurs, occasions, homme du match)
     progression.ts        récompenses, XP, améliorations, recrutement, objectifs, bonus quotidien
   data/

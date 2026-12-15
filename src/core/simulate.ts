@@ -5,6 +5,7 @@
  */
 import type { Player } from './types';
 import { playerOverall, type Rng } from '../data/players';
+import { chemistry, TACTICS, type Tactic } from './chemistry';
 
 export type SimKind = 'goal' | 'save' | 'miss' | 'post' | 'card' | 'half' | 'end';
 
@@ -69,8 +70,10 @@ function weighted<T>(rng: Rng, items: T[], w: (t: T) => number): T {
 const SCORE_W: Record<string, number> = { ATT: 5, MID: 2.6, DEF: 0.8, GK: 0.02 };
 const ASSIST_W: Record<string, number> = { ATT: 2.2, MID: 3.2, DEF: 1.2, GK: 0.15 };
 
-export function simulateMatch(home: Player[], away: Player[], rng: Rng): SimResult {
+export function simulateMatch(home: Player[], away: Player[], rng: Rng, tactic: Tactic = 'balanced'): SimResult {
   const H = side(home);
+  H.overall += chemistry(home).bonus;
+  const T = TACTICS[tactic];
   const A = side(away);
   // Overall gap drives the expected goals; the profile (attack vs defence,
   // passing, keeper) nudges it so upgrades of every stat matter.
@@ -78,7 +81,7 @@ export function simulateMatch(home: Player[], away: Player[], rng: Rng): SimResu
   const edge = (x: number, y: number) => (x - y) / Math.max(20, x + y);
   const lh = 1.42 * Math.exp(0.42 * gap + 0.9 * edge(H.attack, A.defense) - 0.5 * edge(A.keeper, H.attack));
   const la = 1.24 * Math.exp(-0.42 * gap + 0.9 * edge(A.attack, H.defense) - 0.5 * edge(H.keeper, A.attack));
-  const goals: [number, number] = [poisson(rng, Math.min(lh, 5.5)), poisson(rng, Math.min(la, 5.5))];
+  const goals: [number, number] = [poisson(rng, Math.min(lh * T.forMult, 5.5)), poisson(rng, Math.min(la * T.againstMult, 5.5))];
   const possession = Math.max(0.25, Math.min(0.75, 0.5 + 0.9 * edge(H.build, A.build) + gap * 0.04));
 
   const events: SimEvent[] = [];

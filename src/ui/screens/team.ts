@@ -6,6 +6,8 @@ import { LINEUP_SLOTS } from '../../data/world';
 import { POSITION_LABEL, RARITY_INFO, STAT_LABEL, playerOverall, xpForLevel, MAX_LEVEL } from '../../data/players';
 import { STAT_KEYS } from '../../core/types';
 import { sfx } from '../../game/sound';
+import { chemLine } from './prematch';
+import { lineupPlayers } from '../../core/state';
 
 const SLOT_POS: [number, number][] = [[50, 84], [22, 58], [78, 58], [50, 50], [50, 17]];
 
@@ -31,7 +33,9 @@ registerScreen('team', (ctx) => {
       <button class="btn grow" data-auto>${ICON.swap} Onze auto</button>
       <button class="btn grass grow" data-train>${ICON.bolt} Entraîner</button>
     </div>
-    <p class="t-small mt8">Touche un titulaire pour le remplacer.</p>
+    <div class="sec"><h2 class="t-h2">Collectif</h2><span class="t-label">Même pays = bonus</span></div>
+    <div class="panel" style="padding:14px">${chemLine(lineupPlayers()).replace(' mt12', '').replace('t-small mt12', 't-small')}</div>
+    <p class="t-small mt8">Touche un titulaire pour le remplacer. « Onze auto » tient compte des connexions.</p>
 
     <div class="sec"><h2 class="t-h2">Remplaçants</h2><span class="t-label">${s.squad.length}/${MAX_SQUAD}</span></div>
     ${bench.length ? `<div class="bench">${bench.map((p) => card(p, { size: 'md', button: true, tp: true, attrs: `data-p="${p.id}"` })).join('')}</div>`

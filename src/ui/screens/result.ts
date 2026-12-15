@@ -34,6 +34,7 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       <div class="total">${coin()} <span data-total>+0</span></div>
     </div>
 
+    ${r.streak >= 2 ? `<div class="news coral">${ICON.bolt} ${r.streak} victoires de suite · bonus de série +${Math.min(r.streak - 1, 5) * 10} %</div>` : ''}
     ${r.trophy ? `<div class="news sun">${ICON.trophy} Trophée remporté : ${esc(r.trophy)}</div>` : ''}
     ${r.unlocked ? `<div class="news sky">${ICON.arrow} ${esc(r.unlocked)}</div>` : ''}
     ${r.levelUps.map((l) => `<div class="news grass">${ICON.bolt} ${esc(l.name)} passe niveau ${l.level} · +${TRAIN_POINTS_PER_LEVEL} pts</div>`).join('')}

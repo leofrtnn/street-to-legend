@@ -5,13 +5,18 @@ import { getState } from '../../core/state';
 import type { Player, Rarity } from '../../core/types';
 import {
   PACKS, currentStageIndex, recruit, MAX_SQUAD, ensureMarket, marketPrice, marketRefreshCost, refreshMarketPaid,
-  buyFromMarket, MARKET_REFRESH_MS, teamRating,
+  buyFromMarket, MARKET_REFRESH_MS, teamRating, ALBUM_STEPS, ALBUM_REWARDS, claimMission,
 } from '../../core/progression';
+import { REAL_PLAYERS, makeReal } from '../../data/realPlayers';
+import { createPlayer, hashString, mulberry32 } from '../../data/players';
+import { NATION_NAME } from '../../core/chemistry';
+import { ring } from '../components';
 import { RARITY_INFO, RARITY_ORDER, POSITION_LABEL, playerOverall } from '../../data/players';
 import { STAGES } from '../../data/world';
 import { sfx } from '../../game/sound';
 
-let tab: 'cards' | 'market' | 'packs' = 'cards';
+let tab: 'cards' | 'album' | 'market' | 'packs' = 'cards';
+let albumFilter: Rarity = 'legendary';
 let filter: Rarity | 'all' = 'all';
 let timer = 0;
 
@@ -31,13 +36,15 @@ registerScreen('collection', (ctx, route) => {
   ctx.root.innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:flex-end"><h1 class="t-title">Collection</h1><span class="t-label" style="margin-bottom:16px">${s.squad.length}/${MAX_SQUAD} cartes</span></div>
     <div class="seg">
-      <button class="${tab === 'cards' ? 'on' : ''}" data-t="cards">Mes cartes</button>
+      <button class="${tab === 'cards' ? 'on' : ''}" data-t="cards">Cartes</button>
+      <button class="${tab === 'album' ? 'on' : ''}" data-t="album">Album</button>
       <button class="${tab === 'market' ? 'on' : ''}" data-t="market">Mercato</button>
       <button class="${tab === 'packs' ? 'on' : ''}" data-t="packs">Packs</button>
     </div>
     <div data-body></div>`;
   const body = ctx.root.querySelector('[data-body]') as HTMLElement;
   if (tab === 'cards') cardsTab(body, ctx);
+  else if (tab === 'album') albumTab(body, ctx);
   else if (tab === 'market') marketTab(body, ctx);
   else packsTab(body, ctx);
   ctx.root.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => {
@@ -166,4 +173,57 @@ function reveal(p: Player, _color: string, ctx: ScreenCtx, bought: boolean): voi
   setTimeout(() => { sfx.reveal(tier); if (tier >= 1) confetti(tier >= 2 ? 120 : 60, 0.35); }, 650);
   m.el.querySelector('[data-see]')!.addEventListener('click', () => { m.close(); setTimeout(() => ctx.go({ name: 'player', id: p.id }), 30); });
   void coins;
+}
+
+const albumCache = new Map<string, Player>();
+function albumPlayer(i: number): Player {
+  const rp = REAL_PLAYERS[i];
+  let p = albumCache.get(rp.name);
+  if (!p) {
+    const rng = mulberry32(hashString(rp.name));
+    p = makeReal(createPlayer({ id: `alb${i}`, rng, rarity: rp.rarity, pos: rp.pos }), rp, rng);
+    albumCache.set(rp.name, p);
+  }
+  return p;
+}
+
+function albumTab(el: HTMLElement, ctx: ScreenCtx): void {
+  const s = getState();
+  const found = new Set(s.album ?? []);
+  const total = REAL_PLAYERS.length;
+  const n = REAL_PLAYERS.filter((x) => found.has(x.name)).length;
+  const stepIdx = ALBUM_STEPS.findIndex((g) => !s.claimedMissions.includes(`album-${g}`));
+  const step = stepIdx >= 0 ? ALBUM_STEPS[stepIdx] : 0;
+  const ready = step > 0 && n >= step;
+  const list = REAL_PLAYERS.map((rp, i) => ({ rp, i })).filter(({ rp }) => rp.rarity === albumFilter);
+  const own = new Map(s.squad.map((p) => [p.name, p]));
+  el.innerHTML = `
+    <div class="panel row" style="gap:14px">
+      ${ring(n / total, String(n))}
+      <div class="grow">
+        <div class="t-h2">${n} / ${total} joueurs découverts</div>
+        <div class="t-small">${step ? (ready ? `Palier de ${step} atteint !` : `Plus que <b>${step - n}</b> pour gagner ${coins(ALBUM_REWARDS[stepIdx])}`) : 'Album complet. Légendaire.'}</div>
+      </div>
+      ${ready ? `<button class="btn grass sm" data-album-claim="album-${step}">${coin(true)} ${ALBUM_REWARDS[stepIdx]}</button>` : ''}
+    </div>
+    <div class="album-bars">${RARITY_ORDER.slice().reverse().map((r) => {
+      const all = REAL_PLAYERS.filter((x) => x.rarity === r);
+      const got = all.filter((x) => found.has(x.name)).length;
+      return `<button class="ab ${albumFilter === r ? 'on' : ''}" data-af="${r}"><span class="rarity-dot" style="background:${RC[r]}"></span><b>${RARITY_INFO[r].label}</b><span class="num">${got}/${all.length}</span><div class="bar"><i style="width:${(got / all.length) * 100}%"></i></div></button>`;
+    }).join('')}</div>
+    <div class="cards-grid album">${list.map(({ rp, i }) => {
+      if (found.has(rp.name)) {
+        const p = own.get(rp.name) ?? albumPlayer(i);
+        return card(p, { tag: own.has(rp.name) ? '<span class="chip grass" style="height:24px;font-size:13px">Au club</span>' : '' });
+      }
+      const p = albumPlayer(i);
+      return card({ ...p, name: '? ? ?', nation: rp.nation }, { attrs: `data-locked="${esc(NATION_NAME[rp.nation] ?? rp.nation)}"` }).replace('class="pc ', 'class="pc locked ');
+    }).join('')}</div>
+    <p class="t-small center mt16">Les joueurs se découvrent en les recrutant (packs ou Mercato).</p>`;
+  el.querySelectorAll<HTMLElement>('[data-af]').forEach((b) => b.addEventListener('click', () => { albumFilter = b.dataset.af as Rarity; sfx.click(); ctx.refresh(); }));
+  el.querySelector<HTMLElement>('[data-album-claim]')?.addEventListener('click', (e) => {
+    const id = (e.currentTarget as HTMLElement).dataset.albumClaim!;
+    const v = claimMission(id);
+    if (v) { sfx.coin(); confetti(110, 0.3); toast(`+${v} pièces · palier d'album`, 'good'); ctx.refresh(); }
+  });
 }

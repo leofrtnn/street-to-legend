@@ -4,6 +4,9 @@ import { teamRating } from '../../core/progression';
 import { STAGES, getOpponent, opponentSquad, LINEUP_SLOTS } from '../../data/world';
 import { playerOverall } from '../../data/players';
 import { playMatch } from '../match';
+import { TACTICS, chemistry, NATION_NAME, type Tactic } from '../../core/chemistry';
+import { update } from '../../core/state';
+import { sfx } from '../../game/sound';
 
 export function openPrematch(opId: string): void {
   const op = getOpponent(opId);
@@ -35,6 +38,10 @@ export function openPrematch(opId: string): void {
         </div>`;
       }).join('')}
     </div>
+    ${chemLine(mine)}
+    ${s.settings.manualPlay ? '' : `<div class="t-label mt16" style="margin-bottom:8px">Tactique</div>
+    <div class="seg tactics">${(Object.keys(TACTICS) as Tactic[]).map((t) => `<button data-tac="${t}" class="${(s.tactic ?? 'balanced') === t ? 'on' : ''}">${TACTICS[t].label}</button>`).join('')}</div>
+    <p class="t-small mt8" data-tac-desc>${TACTICS[s.tactic ?? 'balanced'].desc}</p>`}
     <div class="row mt16" style="flex-wrap:wrap;gap:8px">
       <span class="chip">${coins(op.coins)} victoire</span>
       ${firstWin ? `<span class="chip sun">+${op.coins} 1re victoire</span>` : ''}
@@ -46,10 +53,23 @@ export function openPrematch(opId: string): void {
       <span class="k" style="background:var(--grass);color:#fff">Passe</span><span>Vers le coéquipier entouré de bleu</span>
       <span class="k" style="background:var(--paper-2)">Sans ballon</span><span>Tacle et Changer de joueur</span>
     </div></div>` : `<p class="t-small mt12">Gagne par 1, 2 ou 3 buts d'écart pour 1 à 3 étoiles.</p>`}
-    <div class="sticky-actions"><button class="btn" data-close>Retour</button><button class="btn coral big" data-kickoff style="flex:2">${ICON.play} ${s.settings.manualPlay ? 'Coup d\'envoi' : 'Lancer le match'}</button></div>
+    <div class="sticky-actions"><button class="btn" data-close>Retour</button><button class="btn coral big" data-kickoff style="flex:2">${ICON.play} ${s.settings.manualPlay ? 'Coup d\'envoi' : 'Jouer'}</button></div>
   `);
+  m.el.querySelectorAll<HTMLElement>('[data-tac]').forEach((b) => b.addEventListener('click', () => {
+    const t = b.dataset.tac as Tactic;
+    update((st) => { st.tactic = t; });
+    sfx.click();
+    m.el.querySelectorAll('[data-tac]').forEach((x) => x.classList.toggle('on', x === b));
+    (m.el.querySelector('[data-tac-desc]') as HTMLElement).textContent = TACTICS[t].desc;
+  }));
   m.el.querySelector('[data-kickoff]')!.addEventListener('click', () => {
     m.close();
     setTimeout(() => playMatch(op.id), 200);
   });
+}
+
+export function chemLine(players: Parameters<typeof chemistry>[0]): string {
+  const c = chemistry(players);
+  if (!c.links.length) return `<p class="t-small mt12">Aligne au moins 2 joueurs d'un même pays pour un bonus collectif.</p>`;
+  return `<div class="chem mt12">${c.links.map((l) => `<span class="chip grass">${esc(NATION_NAME[l.nation] ?? l.nation)} ×${l.count} · +${l.bonus}</span>`).join('')}</div>`;
 }

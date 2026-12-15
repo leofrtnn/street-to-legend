@@ -9,7 +9,7 @@ import type { OpponentDef } from '../core/types';
 import { getState } from '../core/state';
 import { STAGES } from '../data/world';
 import { sfx } from '../game/sound';
-import { ICON, crest, esc, haptic, lastName, myCrest } from './components';
+import { ICON, crest, esc, haptic, head, lastName, myCrest } from './components';
 
 const BASE_SECONDS = 26; // real seconds for 90 minutes at x1
 
@@ -17,7 +17,7 @@ function line(e: SimEvent, score: [number, number], ours: boolean): { icon: stri
   const n = (p?: Player) => (p ? esc(lastName(p.name)) : '');
   switch (e.kind) {
     case 'goal': return {
-      icon: ICON.ball, cls: ours ? 'goal-us' : 'goal-them',
+      icon: ours && e.player ? head(e.player) : ICON.ball, cls: ours ? 'goal-us' : 'goal-them',
       text: `<b>BUT ! ${n(e.player)}</b> ${score[0]} - ${score[1]}${e.assist ? `<small>Passe décisive : ${n(e.assist)}</small>` : ''}`,
     };
     case 'save': return { icon: ICON.shield, cls: ours ? 'us' : 'them', text: `Arrêt de <b>${n(e.player)}</b> devant ${n(e.assist)}` };

@@ -54,6 +54,7 @@ function migrate(s: GameState): GameState {
       const rp = pickReal(rng, p.rarity, p.pos, taken);
       if (rp && rp.pos === p.pos) { taken.add(rp.name); makeReal(p, rp, rng, false); }
     }
+    s.album = Array.from(new Set([...(s.album ?? []), ...s.squad.map((p) => p.name).filter(isReal)]));
     if (s.market && Array.isArray(s.market.players) && s.market.players.some((p) => !isReal(p.name))) {
       s.market = { players: [], refreshedAt: 0 };
     }
@@ -130,6 +131,7 @@ export function newGame(name: string, color: number, color2: number): GameState 
     realize(createPlayer({ id: `p${s.nextId++}`, rng, rarity: 'common', pos, target: 19 + rng() * 6, number: numbers[i] }), rng, taken, true),
   );
   s.lineup = s.squad.map((p) => p.id);
+  s.album = s.squad.map((p) => p.name);
   state = s;
   save();
   listeners.forEach((l) => l(s));
