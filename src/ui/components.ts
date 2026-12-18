@@ -3,6 +3,7 @@ import { STAT_KEYS } from '../core/types';
 import { POSITION_LABEL, RARITY_INFO, STAT_SHORT, playerOverall } from '../data/players';
 import { getState } from '../core/state';
 import { crestSvg, hexOf, playerArt, playerHead, type Kit } from './art';
+import { sfx } from '../game/sound';
 
 // ---------------- Text helpers ----------------
 export function esc(s: string): string {
@@ -256,4 +257,37 @@ export function confetti(count = 90, originY = 0.35): void {
     if (el < 2400) requestAnimationFrame(frame); else cv.remove();
   };
   requestAnimationFrame(frame);
+}
+
+/** Coins burst out of an element and fly to the coin counter in the top bar. */
+export function flyCoins(from: Element | null, count = 10): void {
+  const target = document.querySelector('[data-h="coins"]');
+  if (!from || !target || !('animate' in HTMLElement.prototype)) return;
+  const fr = from.getBoundingClientRect();
+  const tr = target.getBoundingClientRect();
+  const x0 = fr.left + fr.width / 2, y0 = fr.top + fr.height / 2;
+  const x1 = tr.left + 18, y1 = tr.top + tr.height / 2;
+  for (let i = 0; i < count; i++) {
+    const d = document.createElement('div');
+    d.className = 'fly-coin';
+    d.innerHTML = coin();
+    d.style.left = `${x0 - 13}px`;
+    d.style.top = `${y0 - 13}px`;
+    document.body.appendChild(d);
+    const a = Math.random() * Math.PI * 2;
+    const r = 30 + Math.random() * 50;
+    const jx = Math.cos(a) * r, jy = Math.sin(a) * r - 20;
+    const anim = d.animate([
+      { transform: 'translate(0,0) scale(0.4)', opacity: 0 },
+      { transform: `translate(${jx}px,${jy}px) scale(1.15)`, opacity: 1, offset: 0.32 },
+      { transform: `translate(${x1 - x0}px,${y1 - y0}px) scale(0.7)`, opacity: 1 },
+    ], { duration: 760 + i * 25, delay: i * 38, easing: 'cubic-bezier(.55,0,.75,.35)', fill: 'both' });
+    anim.onfinish = () => {
+      d.remove();
+      target.classList.remove('pop');
+      void (target as HTMLElement).offsetWidth;
+      target.classList.add('pop');
+      if (i % 3 === 0) sfx.coin();
+    };
+  }
 }

@@ -1,5 +1,5 @@
 import { registerScreen, type ScreenCtx } from '../app';
-import { ICON, card, coin, coins, confetti, esc, sheet, toast } from '../components';
+import { ICON, card, coin, coins, confetti, esc, sheet, toast, flyCoins } from '../components';
 import { packSvg } from '../art';
 import { getState } from '../../core/state';
 import type { Player, Rarity } from '../../core/types';
@@ -224,6 +224,6 @@ function albumTab(el: HTMLElement, ctx: ScreenCtx): void {
   el.querySelector<HTMLElement>('[data-album-claim]')?.addEventListener('click', (e) => {
     const id = (e.currentTarget as HTMLElement).dataset.albumClaim!;
     const v = claimMission(id);
-    if (v) { sfx.coin(); confetti(110, 0.3); toast(`+${v} pièces · palier d'album`, 'good'); ctx.refresh(); }
+    if (v) { flyCoins(e.currentTarget as Element, 14); confetti(110, 0.3); toast(`+${v} pièces · palier d'album`, 'good'); ctx.refresh(); }
   });
 }

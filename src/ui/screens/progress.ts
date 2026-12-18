@@ -1,5 +1,5 @@
 import { registerScreen } from '../app';
-import { ICON, coin, coins, confetti, crest, esc, ring, stars, toast } from '../components';
+import { ICON, coin, coins, confetti, crest, esc, ring, stars, toast, flyCoins } from '../components';
 import { getState } from '../../core/state';
 import {
   allMissions, claimDaily, claimMission, clubLevelInfo, dailyAmount, dailyAvailable, isOpponentUnlocked, isStageUnlocked,
@@ -72,12 +72,13 @@ registerScreen('progress', (ctx, route) => {
           ${ready ? `<button class="btn grass sm" data-claim="${m.id}">${coin(true)} ${m.reward}</button>` : `<span class="chip">${coins(m.reward)}</span>`}</div>`;
       }).join('')}</div>`;
     body.querySelector('[data-daily]')?.addEventListener('click', () => {
+      const btn = body.querySelector('[data-daily]');
       const n = claimDaily();
-      if (n) { sfx.coin(); confetti(50, 0.4); toast(`+${n} pièces`, 'good'); ctx.refresh(); }
+      if (n) { flyCoins(btn, 12); confetti(50, 0.4); toast(`+${n} pièces`, 'good'); ctx.refresh(); }
     });
     body.querySelectorAll<HTMLElement>('[data-claim]').forEach((b) => b.addEventListener('click', () => {
       const n = claimMission(b.dataset.claim!);
-      if (n) { sfx.coin(); confetti(40, 0.5); toast(`Objectif accompli · +${n} pièces`, 'good'); ctx.refresh(); }
+      if (n) { flyCoins(b, 10); confetti(40, 0.5); toast(`Objectif accompli · +${n} pièces`, 'good'); ctx.refresh(); }
     }));
   }
 

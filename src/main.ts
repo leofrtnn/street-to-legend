@@ -37,3 +37,15 @@ if (document.fonts && document.fonts.load) {
     document.fonts.load(f).catch(() => undefined);
   });
 }
+
+// Splash: shown at least ~1 s, then fades once the fonts are ready.
+const splash = document.getElementById('splash');
+if (splash) {
+  const t0 = performance.now();
+  const hide = () => {
+    const wait = Math.max(0, 1050 - (performance.now() - t0));
+    setTimeout(() => { splash.classList.add('out'); setTimeout(() => splash.remove(), 500); }, wait);
+  };
+  const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  Promise.race([ready, new Promise((r) => setTimeout(r, 2500))]).then(hide, hide);
+}

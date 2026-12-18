@@ -60,6 +60,7 @@ export interface GameState {
     upgrades: number;
     recruits: number;
     trophies: number;
+    chests?: number;
   };
   claimedMissions: string[];
   lastDaily: string;
@@ -72,6 +73,7 @@ export interface GameState {
   bestStreak?: number;
   album?: string[]; // names of every real player ever owned
   albumClaimed?: number[];
+  chests?: (import('./chests').Chest | null)[];
   challenges?: { day: string; list: import('./challenges').Challenge[]; packClaimed: boolean };
 }
 
@@ -96,6 +98,8 @@ export interface StageDef {
   subtitle: string;
   pitch: 'street' | 'local' | 'regional' | 'national' | 'europe' | 'world';
   accent: string;
+  coinBase: number;
+  xpBase: number;
   opponents: OpponentDef[];
 }
 

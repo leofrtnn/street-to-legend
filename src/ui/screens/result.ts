@@ -5,7 +5,9 @@ import { nextOpponent, teamRating, TRAIN_POINTS_PER_LEVEL, upgradeOptions } from
 
 import { getOpponent } from '../../data/world';
 import { go, goTab } from '../app';
-import { ICON, coin, confetti, countUp, crest, esc, head, myCrest, starSvg } from '../components';
+import { ICON, coin, confetti, countUp, crest, esc, head, myCrest, starSvg, sheet } from '../components';
+import { CHESTS } from '../../core/chests';
+import { chestSvg } from '../art';
 import { sfx } from '../../game/sound';
 import { playMatch } from '../match';
 
@@ -34,6 +36,8 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       <div class="total">${coin()} <span data-total>+0</span></div>
     </div>
 
+    ${r.chest ? `<div class="news chest-news" style="--cc:${CHESTS[r.chest].color}"><div class="mini-chest">${chestSvg(CHESTS[r.chest].color, CHESTS[r.chest].dark)}</div><span><b>${CHESTS[r.chest].label} gagné !</b><small>Débloque-le depuis l'accueil</small></span></div>`
+      : r.chestsFull && r.outcome === 'win' ? `<div class="news">${ICON.lock} <span>Emplacements de coffres pleins<small>Ouvre un coffre pour en gagner d'autres</small></span></div>` : ''}
     ${r.challenges.map((c) => `<div class="news grass">${ICON.check} Défi réussi : ${esc(c.label)} · +${c.reward}</div>`).join('')}
     ${r.streak >= 2 ? `<div class="news coral">${ICON.bolt} ${r.streak} victoires de suite · bonus de série +${Math.min(r.streak - 1, 5) * 10} %</div>` : ''}
     ${r.trophy ? `<div class="news sun">${ICON.trophy} Trophée remporté : ${esc(r.trophy)}</div>` : ''}
@@ -67,6 +71,22 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
     if (r.trophy) setTimeout(() => confetti(140, 0.5), 1400);
   }
 
+  if (r.clubLevel) {
+    const lv = r.clubLevel;
+    setTimeout(() => {
+      if (!el.isConnected) return;
+      sfx.win();
+      confetti(160, 0.3);
+      const m = sheet(`<div class="lvlup center">
+        <div class="t-label" style="color:var(--grass-d)">Club</div>
+        <div class="lvl-badge"><span>${lv.level}</span></div>
+        <h2 class="t-title">Niveau ${lv.level} !</h2>
+        <p class="t-body">Ton club grandit. Récompense :</p>
+        <div class="cer-item coins" style="justify-content:center">${coin()}<b>+${lv.reward}</b></div>
+        <button class="btn grass big block mt16" data-close>Continuer</button></div>`, { center: true });
+      void m;
+    }, 1700);
+  }
   const close = () => el.remove();
   el.querySelector('[data-next]')?.addEventListener('click', () => { close(); playMatch(next.id); });
   el.querySelector('[data-retry]')?.addEventListener('click', () => { close(); playMatch(op.id); });

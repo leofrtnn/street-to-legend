@@ -8,6 +8,7 @@ import { ALL_OPPONENTS, STAGES, getOpponent } from '../data/world';
 import { REAL_PLAYERS, isReal, realize } from '../data/realPlayers';
 import { chemistry } from './chemistry';
 import { evaluateChallenges } from './challenges';
+import { awardChest, chestSlots } from './chests';
 
 // ---------------- Ratings ----------------
 /** Team power: average overall of the starters plus the nations bonus. */
@@ -84,6 +85,9 @@ export interface RewardSummary {
   trophy: string | null;
   streak: number;
   challenges: { label: string; reward: number }[];
+  chest: import('./chests').ChestKind | null;
+  chestsFull: boolean;
+  clubLevel: { level: number; reward: number } | null;
 }
 
 export function starsFor(gf: number, ga: number): number {
@@ -120,6 +124,10 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   let unlocked: string | null = null;
   let trophy: string | null = null;
   let challenges: { label: string; reward: number }[] = [];
+  let chest: RewardSummary['chest'] = null;
+  let chestsFull = false;
+  let clubLevel: RewardSummary['clubLevel'] = null;
+  const levelBefore = clubLevelInfo(s.clubXp).level;
 
   update((st) => {
     if (!r.forfeit) {
@@ -128,6 +136,16 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
     }
     st.coins += coins;
     st.clubXp += clubXp;
+    const lvAfter = clubLevelInfo(st.clubXp).level;
+    if (lvAfter > levelBefore) {
+      const reward = 100 * lvAfter + STAGES[op.stageIndex].coinBase * 2;
+      st.coins += reward;
+      clubLevel = { level: lvAfter, reward };
+    }
+    if (!r.forfeit && outcome === 'win') {
+      const c = awardChest(st, !!op.boss && firstWin);
+      if (c) chest = c.kind; else chestsFull = chestSlots(st).every(Boolean);
+    }
     st.streak = streak;
     st.bestStreak = Math.max(st.bestStreak ?? 0, streak);
     st.stats.goalsFor += r.goalsFor;
@@ -169,7 +187,7 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   });
 
   return {
-    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars, streak, challenges,
+    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars, streak, challenges, chest, chestsFull, clubLevel,
     newStars: stars > (prevRecord?.stars ?? 0), firstWin, levelUps, unlocked, trophy,
   };
 }
@@ -249,11 +267,11 @@ export const PACKS: PackDef[] = [
 
 export const MAX_SQUAD = 20;
 
-export function recruit(packId: string, free = false): Player | string {
+export function recruit(packId: string, free = false, anyStage = false): Player | string {
   const pack = PACKS.find((p) => p.id === packId);
   const s = getState();
   if (!pack) return 'Pack inconnu';
-  if (currentStageIndex() < pack.stageReq) return 'Pack verrouillé';
+  if (!anyStage && currentStageIndex() < pack.stageReq) return 'Pack verrouillé';
   if (!free && s.coins < pack.cost) return 'Pas assez de pièces';
   if (s.squad.length >= MAX_SQUAD) return `Effectif complet (${MAX_SQUAD} max). Libère un joueur.`;
   const rng = mulberry32((Date.now() ^ (s.nextId * 7919)) >>> 0);

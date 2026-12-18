@@ -1,5 +1,7 @@
 import { registerScreen } from '../app';
-import { ICON, card, coin, coins, crest, esc, myCrest, ring, toast, confetti } from '../components';
+import { ICON, card, coin, coins, crest, esc, myCrest, ring, toast, confetti, flyCoins } from '../components';
+import { chestRow, bindChests } from '../chests';
+import { arenaSvg } from '../art';
 import { getState, update } from '../../core/state';
 import {
   claimDaily, claimMission, dailyAmount, dailyAvailable, nearestMissions, nextOpponent, teamRating, upgradeOptions,
@@ -38,8 +40,8 @@ registerScreen('home', (ctx) => {
       <span class="chip ${verdict[1]}">${verdict[0]}</span>
     </div>
 
-    <section class="hero mt16">
-      <div class="stripes"></div><div class="circle"></div>
+    <section class="hero mt16 st-${op.stageIndex}">
+      ${arenaSvg(op.stageIndex)}<div class="stripes"></div>
       <div class="kicker"><span>${esc(stage.name)} · ${op.boss ? 'Boss' : `Match ${op.index + 1}/4`}</span><span>${streak >= 2 ? `<span class="streak">${streak} victoires de suite</span>` : ''}</span></div>
       <div class="vs">
         <div class="side">${myCrest()}<span class="num">${rating}</span><b>${esc(s.club.name)}</b></div>
@@ -54,6 +56,9 @@ registerScreen('home', (ctx) => {
       </div>
       <button class="btn coral big block" data-play>${ICON.play} Jouer</button>
     </section>
+
+    <div class="sec"><h2 class="t-h2">Coffres</h2><span class="t-label">Gagne des matchs pour en obtenir</span></div>
+    ${chestRow()}
 
     ${dailyAvailable() ? `<div class="daily">
       <svg class="gift" viewBox="0 0 48 48"><rect x="7" y="20" width="34" height="22" rx="4" fill="#FF6B4A" stroke="#10291F" stroke-width="3"/><rect x="4" y="13" width="40" height="9" rx="3" fill="#FF8463" stroke="#10291F" stroke-width="3"/><path d="M24 13v29" stroke="#10291F" stroke-width="3"/><path d="M24 13c-4-8-12-7-11-2 .5 2 5 2 11 2zM24 13c4-8 12-7 11-2-.5 2-5 2-11 2z" fill="#FFFFFF" stroke="#10291F" stroke-width="3" stroke-linejoin="round"/></svg>
@@ -99,14 +104,16 @@ registerScreen('home', (ctx) => {
     update((st) => { if (st.challenges) st.challenges.packClaimed = true; });
     openPack(res, pack.color, PACKS.indexOf(pack), ctx);
   });
+  bindChests(ctx.root, ctx);
   ctx.root.querySelector('[data-play]')!.addEventListener('click', () => { sfx.click(); openPrematch(op.id); });
   ctx.root.querySelector('[data-go-train]')!.addEventListener('click', () => ctx.go({ name: 'training' }));
   ctx.root.querySelector('[data-go-goals]')!.addEventListener('click', () => ctx.go({ name: 'progress', tab: 'goals' }));
   ctx.root.querySelectorAll<HTMLElement>('[data-up]').forEach((b) => b.addEventListener('click', () => ctx.go({ name: 'training', id: b.dataset.up })));
   ctx.root.querySelector('[data-daily]')?.addEventListener('click', () => {
+    const btn = ctx.root.querySelector('[data-daily]');
     const n = claimDaily();
     if (!n) return;
-    sfx.coin();
+    flyCoins(btn, 12);
     confetti(50, 0.4);
     toast(`+${n} pièces · bonus du jour`, 'good');
     ctx.refresh();
@@ -114,7 +121,7 @@ registerScreen('home', (ctx) => {
   ctx.root.querySelectorAll<HTMLElement>('[data-claim]').forEach((b) => b.addEventListener('click', () => {
     const n = claimMission(b.dataset.claim!);
     if (!n) return;
-    sfx.coin();
+    flyCoins(b, 10);
     confetti(40, 0.6);
     toast(`Objectif accompli · +${n} pièces`, 'good');
     ctx.refresh();

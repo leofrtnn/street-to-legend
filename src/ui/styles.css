@@ -537,3 +537,83 @@ button.pc:active { transform: scale(0.96) rotate(-1deg); }
 @keyframes wiggle { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.08); } }
 .news small { display: block; font-weight: 500; font-size: 13px; opacity: 0.8; margin-top: 2px; }
 .btn .cnt { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #fff; color: var(--grass-d); font-size: 14px; margin-left: 2px; }
+
+/* ---------------- Arènes ---------------- */
+.hero .arena { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 120px; pointer-events: none; }
+.hero.st-4 { background: #1C5E6E; border-color: #123F4A; }
+.hero.st-5 { background: var(--deep); border-color: #072A20; }
+.hero.st-4 .vs-mid, .hero.st-5 .vs-mid { color: var(--sun); }
+.hero .side .num { text-shadow: 0 3px 0 rgba(16,41,31,0.3); }
+.hero .vs-mid { text-shadow: 0 3px 0 rgba(16,41,31,0.35); }
+
+/* ---------------- Coffres ---------------- */
+.cslots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cslot { position: relative; height: 104px; border-radius: 18px; background: var(--white); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 6px 4px 8px; animation: rise 0.45s var(--ease) both; }
+.cslot.empty { background: transparent; border: 2.5px dashed rgba(16,41,31,0.15); justify-content: center; }
+.cslot.empty span { font-family: var(--display); font-weight: 700; font-size: 12px; text-transform: uppercase; color: var(--ink-3); text-align: center; line-height: 1.1; }
+.cslot .cart { width: 66px; height: 60px; }
+.cslot .cart svg { width: 100%; height: 100%; }
+.cslot .cl { margin-top: 2px; font-family: var(--display); font-weight: 800; font-size: 14px; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+.cslot.unlocking { background: #EAF6FC; border-color: var(--sky); }
+.cslot.unlocking .cl { color: #1C7FB8; }
+.cslot.ready { background: var(--sun); border-color: var(--sun-d); box-shadow: 0 4px 0 var(--sun-d); }
+.cslot.ready .cart { animation: chestHop 1.2s var(--ease) infinite; }
+.cslot.ready::after { content: ''; position: absolute; top: -2px; right: -2px; bottom: -2px; left: -2px; border-radius: 18px; border: 3px solid #fff; animation: readyPulse 1.2s ease-in-out infinite; pointer-events: none; }
+@keyframes chestHop { 0%, 60%, 100% { transform: translateY(0) rotate(0); } 70% { transform: translateY(-8px) rotate(-5deg); } 80% { transform: translateY(0) rotate(4deg); } 90% { transform: translateY(-3px) rotate(0); } }
+@keyframes readyPulse { 0%, 100% { opacity: 0; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.04); } }
+.chest-big { width: 150px; height: 138px; margin: 0 auto 6px; }
+.chest-big svg { width: 100%; height: 100%; }
+.bob { animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+.contents .row { padding: 8px 0; border-bottom: 2px solid var(--line); font-size: 16px; }
+.contents .row:last-child { border-bottom: 0; }
+.contents b { font-family: var(--display); font-weight: 800; font-size: 17px; display: inline-flex; align-items: center; gap: 4px; }
+.col { display: flex; flex-direction: column; gap: 10px; }
+
+/* Cérémonie d'ouverture */
+.ceremony { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 90; background: radial-gradient(circle at 50% 38%, #24705A, var(--deep) 70%); display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top) + 40px) 20px calc(env(safe-area-inset-bottom) + 24px); overflow-y: auto; color: #fff; animation: fadeIn 0.25s ease both; -webkit-user-select: none; user-select: none; }
+.ceremony.closing { animation: fadeOut 0.22s ease both; }
+@keyframes fadeOut { to { opacity: 0; } }
+.ceremony .rays { position: fixed; opacity: 0; transition: opacity 0.6s; }
+.ceremony.lit .rays { opacity: 0.55; }
+.cer-title { position: relative; font-family: var(--display); font-weight: 900; font-style: italic; font-size: 34px; text-transform: uppercase; text-shadow: 0 4px 0 rgba(0,0,0,0.25); }
+.cer-chest { position: relative; width: 210px; height: 194px; margin: 18px 0 6px; transition: transform 0.4s var(--ease), width 0.4s var(--ease), height 0.4s var(--ease); }
+.cer-chest svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 0 rgba(0,0,0,0.2)); }
+.cer-chest.shake { animation: chestIdle 1.6s ease-in-out infinite; }
+.cer-chest.opening-now { animation: chestShake 0.5s linear both; }
+.cer-chest.opened { width: 150px; height: 138px; animation: none; }
+@keyframes chestIdle { 0%, 70%, 100% { transform: rotate(0) scale(1); } 76% { transform: rotate(-6deg) scale(1.04); } 84% { transform: rotate(6deg) scale(1.04); } 92% { transform: rotate(-3deg); } }
+@keyframes chestShake { 0% { transform: scale(1); } 20% { transform: scale(1.1, 0.9) rotate(-8deg); } 40% { transform: scale(0.95, 1.08) rotate(8deg); } 60% { transform: scale(1.12, 0.88) rotate(-6deg); } 80% { transform: scale(0.9, 1.1) rotate(4deg); } 100% { transform: scale(1.3); } }
+.cer-hint { position: relative; font-family: var(--display); font-weight: 800; font-size: 18px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.85; animation: blink 1.4s ease-in-out infinite; min-height: 24px; }
+@keyframes blink { 50% { opacity: 0.35; } }
+.cer-rewards { position: relative; width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 10px; }
+.cer-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 99px; background: rgba(255,255,255,0.14); animation: pop 0.45s var(--ease) both, rise 0.45s var(--ease) both; }
+.cer-item .coin { width: 34px; height: 34px; }
+.cer-item b { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 34px; line-height: 1; }
+.cer-item.xp svg { width: 26px; height: 26px; color: var(--sky); }
+.cer-item.xp b { font-size: 26px; color: var(--sky); }
+.cer-item span { font-size: 14px; opacity: 0.8; }
+.cer-card { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: cardIn 0.6s var(--ease) both; }
+.cer-card .pc { --fs: 9px; }
+.cer-name { font-family: var(--display); font-weight: 800; font-size: 20px; text-transform: uppercase; }
+@keyframes cardIn { 0% { transform: translateY(40px) scale(0.4) rotate(-12deg); opacity: 0; } 70% { transform: translateY(-6px) scale(1.06) rotate(2deg); opacity: 1; } 100% { transform: none; } }
+.cer-btn { position: relative; margin-top: 22px; min-width: 220px; }
+.ceremony .lvlup .t-title { color: #fff; }
+
+/* Pièces volantes */
+.fly-coin { position: fixed; z-index: 200; width: 26px; height: 26px; pointer-events: none; }
+.fly-coin .coin { width: 26px; height: 26px; filter: drop-shadow(0 2px 0 rgba(16,41,31,0.25)); }
+
+/* Résultat : coffre et niveau de club */
+.news.chest-news { background: #FFF6DA; }
+.news .mini-chest { width: 46px; height: 42px; flex: none; animation: chestHop 1.4s var(--ease) infinite; }
+.news .mini-chest svg { width: 100%; height: 100%; }
+.lvlup .lvl-badge { width: 120px; height: 120px; margin: 10px auto 6px; border-radius: 30px; background: var(--sky); border: 4px solid var(--ink); box-shadow: 0 8px 0 #5DB8E4; display: grid; place-items: center; transform: rotate(-6deg); animation: badgeIn 0.7s var(--ease) both; }
+.lvlup .lvl-badge span { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 72px; color: var(--ink); line-height: 1; transform: rotate(6deg); }
+@keyframes badgeIn { 0% { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.15) rotate(0); } 100% { transform: scale(1) rotate(-6deg); } }
+.lvlup .cer-item { background: var(--paper-2); color: var(--ink); display: inline-flex; margin-top: 8px; }
+
+/* Écran de lancement */
+#splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 300; transition: opacity 0.45s ease, transform 0.45s ease; }
+#splash.out { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.ceremony .rays { left: 50%; top: 34%; margin: -260px 0 0 -260px; }

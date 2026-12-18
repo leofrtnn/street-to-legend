@@ -54,6 +54,8 @@ export const STAGES: StageDef[] = SEEDS.map((s, si) => ({
   subtitle: s.subtitle,
   pitch: s.pitch,
   accent: s.accent,
+  coinBase: s.coinBase,
+  xpBase: s.xpBase,
   opponents: s.teams.map(([name, color, color2], oi): OpponentDef => ({
     id: `${s.id}-${oi}`,
     name: name.replace('Boss : ', ''),

@@ -212,3 +212,61 @@ export function packSvg(color: string, label: string, tier: number): string {
     <polygon points="${zig} 94,9 94,133 ${zigB.split(' ').reverse().join(' ')} 6,133 6,9" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
   </svg>`;
 }
+
+/** Treasure chest, closed or open (lid up, glow inside). */
+export function chestSvg(color: string, dark: string, open = false, stars = 1): string {
+  const id = `ch${uid++}`;
+  const lid = open
+    ? `<g transform="translate(0 -14) rotate(-24 14 34)">
+        <path d="M10 34 Q10 16 50 16 Q90 16 90 34 Z" fill="${color}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M44 17 h12 v17 h-12z" fill="${dark}" stroke="${INK}" stroke-width="2.6"/></g>`
+    : `<path d="M10 40 Q10 18 50 18 Q90 18 90 40 Z" fill="${color}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+       <path d="M18 34 Q20 24 50 24" stroke="#FFFFFF" stroke-width="3" fill="none" opacity="0.45" stroke-linecap="round"/>
+       <path d="M44 19 h12 v21 h-12z" fill="${dark}" stroke="${INK}" stroke-width="2.6"/>`;
+  return `<svg viewBox="0 0 100 92" xmlns="http://www.w3.org/2000/svg" class="chest-svg">
+    <ellipse cx="50" cy="86" rx="38" ry="5" fill="${INK}" opacity="0.15"/>
+    ${open ? `<radialGradient id="${id}"><stop offset="0" stop-color="#FFF6C9"/><stop offset="1" stop-color="#FFC93C" stop-opacity="0"/></radialGradient>
+      <ellipse cx="50" cy="38" rx="40" ry="26" fill="url(#${id})"/>` : ''}
+    <path d="M10 40 H90 V76 Q90 82 84 82 H16 Q10 82 10 76 Z" fill="${color}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+    ${open ? `<path d="M14 40 H86 V48 H14Z" fill="#FFE27A" stroke="${INK}" stroke-width="2"/>` : ''}
+    <path d="M10 52 H90" stroke="${dark}" stroke-width="5"/>
+    <path d="M24 40 V82 M76 40 V82" stroke="${dark}" stroke-width="7"/>
+    <path d="M24 40 V82 M76 40 V82" stroke="${INK}" stroke-width="1.2" opacity="0.35"/>
+    ${open ? '' : `<rect x="41" y="44" width="18" height="18" rx="4" fill="#FFE27A" stroke="${INK}" stroke-width="2.6"/><circle cx="50" cy="52" r="2.6" fill="${INK}"/>`}
+    ${lid}
+    ${Array.from({ length: stars }, (_, i) => `<path transform="translate(${50 + (i - (stars - 1) / 2) * 13} 70) scale(0.42)" d="M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.5 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3Z" fill="#FFFFFF" stroke="${INK}" stroke-width="2.4"/>`).join('')}
+  </svg>`;
+}
+
+/**
+ * Arena silhouettes for each competition, drawn in light tints so they sit
+ * behind content on the green hero.
+ */
+export function arenaSvg(stage: number): string {
+  const w = 'rgba(255,255,255,';
+  const scenes = [
+    // Quartier: city blocks with windows and a fence.
+    `<g fill="${w}0.16)"><rect x="0" y="40" width="54" height="80"/><rect x="60" y="22" width="44" height="98"/><rect x="300" y="30" width="60" height="90"/><rect x="250" y="56" width="44" height="64"/><rect x="364" y="48" width="40" height="72"/></g>
+     <g fill="${w}0.28)">${Array.from({ length: 18 }, (_, i) => `<rect x="${(i % 3) * 14 + 6 + (i > 8 ? 300 : 66)}" y="${Math.floor((i % 9) / 3) * 18 + (i > 8 ? 40 : 32)}" width="8" height="10" rx="1"/>`).join('')}</g>
+     <path d="M0 108 H400" stroke="${w}0.3)" stroke-width="3"/>${Array.from({ length: 21 }, (_, i) => `<path d="M${i * 20} 96 V120" stroke="${w}0.22)" stroke-width="2"/>`).join('')}`,
+    // Local: trees, small clubhouse and a scoreboard.
+    `${[20, 70, 330, 380].map((x, i) => `<circle cx="${x}" cy="${62 - (i % 2) * 10}" r="${22 + (i % 2) * 6}" fill="${w}0.16)"/><rect x="${x - 3}" y="70" width="6" height="40" fill="${w}0.16)"/>`).join('')}
+     <path d="M250 110 V70 L280 52 L310 70 V110Z" fill="${w}0.14)"/><rect x="120" y="44" width="70" height="34" rx="4" fill="${w}0.18)"/><text x="155" y="68" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="18" fill="${w}0.5)">0 - 0</text><path d="M150 78 V110 M160 78 V110" stroke="${w}0.18)" stroke-width="4"/>`,
+    // Regional: small stands with a roof.
+    `<path d="M0 120 V74 L60 56 H340 L400 74 V120Z" fill="${w}0.14)"/><path d="M40 56 L60 40 H340 L360 56Z" fill="${w}0.2)"/>
+     ${Array.from({ length: 4 }, (_, r) => `<path d="M${10 + r * 8} ${80 + r * 10} H${390 - r * 8}" stroke="${w}0.18)" stroke-width="3"/>`).join('')}`,
+    // National: big stadium bowl with floodlights.
+    `<path d="M0 120 V60 Q200 6 400 60 V120Z" fill="${w}0.14)"/><path d="M20 120 V70 Q200 26 380 70 V120Z" fill="${w}0.1)"/>
+     ${[30, 370].map((x) => `<path d="M${x} 110 V18" stroke="${w}0.3)" stroke-width="4"/><rect x="${x - 14}" y="6" width="28" height="16" rx="3" fill="${w}0.42)"/>`).join('')}
+     ${Array.from({ length: 30 }, (_, i) => `<circle cx="${30 + i * 12}" cy="${78 - Math.sin((i / 29) * Math.PI) * 30}" r="2" fill="${w}0.3)"/>`).join('')}`,
+    // Europe: night stadium, stars and beams.
+    `${Array.from({ length: 16 }, (_, i) => `<circle cx="${(i * 53) % 400}" cy="${(i * 29) % 50 + 4}" r="${i % 3 ? 1.4 : 2.2}" fill="${w}0.6)"/>`).join('')}
+     <path d="M40 0 L90 110 L120 110Z M360 0 L310 110 L280 110Z" fill="${w}0.08)"/>
+     <path d="M0 120 V70 Q200 20 400 70 V120Z" fill="${w}0.16)"/>${[40, 360].map((x) => `<rect x="${x - 16}" y="0" width="32" height="12" rx="3" fill="${w}0.55)"/>`).join('')}`,
+    // World: golden stadium with a trophy and fireworks.
+    `<path d="M0 120 V64 Q200 10 400 64 V120Z" fill="${w}0.16)"/>
+     <g transform="translate(200 48)" fill="rgba(255,201,60,0.7)"><path d="M-16 -30 H16 Q16 -6 0 2 Q-16 -6 -16 -30Z"/><rect x="-3" y="2" width="6" height="12"/><rect x="-11" y="14" width="22" height="6" rx="2"/></g>
+     ${[[70, 30], [330, 26], [120, 12], [280, 10]].map(([x, y]) => Array.from({ length: 8 }, (_, k) => `<path d="M${x} ${y} l${Math.cos(k * 0.785) * 12} ${Math.sin(k * 0.785) * 12}" stroke="${w}0.5)" stroke-width="2.4" stroke-linecap="round"/>`).join('')).join('')}`,
+  ];
+  return `<svg class="arena" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">${scenes[Math.max(0, Math.min(5, stage))]}</svg>`;
+}
