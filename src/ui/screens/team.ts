@@ -1,3 +1,5 @@
+import { talentOf, talentPower } from '../../core/talents';
+import { talentIcon } from '../components';
 import { registerScreen } from '../app';
 import { ICON, STAT_COLOR, card, coins, confirmDialog, esc, listRow, sheet, toast } from '../components';
 import { getState, findPlayer } from '../../core/state';
@@ -76,9 +78,14 @@ registerScreen('player', (ctx, route) => {
   const slot = s.lineup.indexOf(p.id);
   const need = xpForLevel(p.level);
   const maxed = p.level >= MAX_LEVEL;
+  const tal = talentOf(p);
   ctx.root.innerHTML = `
     <div class="row mt8"><button class="icon-btn" data-back>${ICON.back}</button><div class="t-label grow">${info.label} · ${POSITION_LABEL[p.pos]}</div>${slot >= 0 ? '<span class="chip grass">Titulaire</span>' : ''}</div>
     <div class="center mt16" style="display:flex;justify-content:center">${card(p, { size: 'lg', tp: true })}</div>
+
+    ${tal ? `<div class="panel mt24 talent-panel" style="--tc:${tal.color}"><div class="big-ic">${talentIcon(tal.id)}</div>
+      <div class="grow"><div class="t-label">Talent</div><div class="t-h2">${esc(tal.name)}</div><div class="t-small">${esc(tal.desc)} · <b>${talentPower(p)}</b>${slot < 0 ? ' · actif seulement s\'il est titulaire' : ''}</div></div></div>`
+      : p.rarity === 'common' ? `<p class="t-small center mt16">Les joueurs rares, épiques et légendaires ont un talent qui pèse sur les matchs.</p>` : ''}
 
     <div class="panel mt24">
       <div class="row" style="justify-content:space-between"><span class="t-h2">Niveau ${p.level}</span><span class="t-small">${maxed ? 'Niveau max' : `${p.xp} / ${need} XP`}</span></div>

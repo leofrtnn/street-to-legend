@@ -1,3 +1,4 @@
+import { talentOf, type TalentId } from '../core/talents';
 import type { Player, Rarity, StatKey } from '../core/types';
 import { STAT_KEYS } from '../core/types';
 import { POSITION_LABEL, RARITY_INFO, STAT_SHORT, playerOverall } from '../data/players';
@@ -115,7 +116,26 @@ export interface CardOpts {
 }
 
 /** The collectible player card — the main visual object of the game. */
+const TI: Record<TalentId, string> = {
+  finisher: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5l3.3 2.4-1.3 3.9h-4l-1.3-3.9z" fill="currentColor" stroke="none"/>',
+  rocket: '<path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="currentColor"/>',
+  maestro: '<path d="M4 17c3-9 11-11 16-9"/><path d="M15 4l5 4-5 4"/>',
+  engine: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" fill="currentColor"/>',
+  wall: '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 9.7h17M3.5 14.3h17M9 5v4.7M15 5v4.7M12 9.7v4.6M7 14.3V19M17 14.3V19"/>',
+  cat: '<path d="M7 20v-7.5a1.6 1.6 0 0 1 3.2 0V11V5.6a1.6 1.6 0 0 1 3.2 0V11V6.6a1.6 1.6 0 0 1 3.2 0V12V9a1.6 1.6 0 0 1 3.2 0v5c0 3.5-2.4 6-6 6z" fill="currentColor"/>',
+  captain: '<path d="M16.5 8.2A5.5 5.5 0 1 0 16.5 15.8" stroke-width="3"/>',
+};
+export function talentIcon(id: TalentId): string {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${TI[id]}</svg>`;
+}
+export function talentChip(p: Player): string {
+  const t = talentOf(p);
+  if (!t) return '';
+  return `<span class="tal-chip" style="--tc:${t.color}"><i>${talentIcon(t.id)}</i>${esc(t.name)}</span>`;
+}
+
 export function card(p: Player, o: CardOpts = {}): string {
+  const tal = talentOf(p);
   const size = o.size ?? 'md';
   const tagName = o.button ? 'button' : 'div';
   const showStats = o.stats ?? size === 'lg';
@@ -125,6 +145,7 @@ export function card(p: Player, o: CardOpts = {}): string {
       <div class="bignum">${p.number}</div>
       <div class="ovr"><b>${playerOverall(p)}</b><span>${p.pos}</span></div>
       <div class="gem">${GEMS[p.rarity]}</div>
+      ${tal ? `<div class="tal" style="--tc:${tal.color}" title="${esc(tal.name)}">${talentIcon(tal.id)}</div>` : ''}
       <div class="art-wrap">${playerArt(p, o.kit ?? clubKit())}</div>
       <div class="band">
         <div class="nm">${esc(lastName(p.name))}</div>

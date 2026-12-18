@@ -51,7 +51,9 @@ La CLI Capacitor 7 demande Node.js 20 ou plus récent.
 9. **Ouvrir des coffres** : chaque victoire rapporte un coffre (bronze, argent, or, légende ; un boss battu donne un coffre en or ou légende). 4 emplacements, un seul coffre se déverrouille à la fois avec un minuteur (10 min à 8 h), ou tout de suite contre des pièces. Ouverture animée : pièces, XP pour le onze et cartes.
 10. **Faire monter le club de niveau** : chaque niveau donne une récompense en pièces avec une animation dédiée.
 11. **Jouer en Ligue** (après avoir battu le boss du Quartier) : des matchs sans fin contre des clubs à ton niveau. Une victoire rapporte 20 à 40 trophées, une défaite en coûte 12 à 24. 7 divisions (Bronze, Argent, Or, Platine, Diamant, Élite, Légende) qu'on ne peut plus perdre une fois atteintes, et une route des trophées avec plus de 30 paliers (coffres, packs, pièces).
-12. **Débloquer** l'adversaire suivant, puis la compétition suivante en battant le boss.
+12. **Tenter le Tournoi éclair** : 3 matchs à élimination directe (quart, demi, finale) contre des clubs un peu plus forts à chaque tour, tirs au but en cas de nul. Entrée gratuite toutes les 6 h (ou payante), primes selon le tour atteint et gros coffre pour le vainqueur.
+13. **Exploiter les talents** : chaque joueur réel rare, épique ou légendaire a un talent (Finisseur, Flèche, Meneur de jeu, Infatigable, Le Mur, Réflexes félins, Capitaine) qui pèse sur les matchs simulés quand il est titulaire, d'autant plus que la carte est rare.
+14. **Débloquer** l'adversaire suivant, puis la compétition suivante en battant le boss.
 
 Six étapes de 4 adversaires chacune (notes de 14 à 90, environ 130 à 175 matchs pour devenir champion du monde) (le 4e est un boss) : Quartier → Terrains locaux → Régional → National → Europe → Monde. Chaque étape a son terrain (bitume, pelouse de quartier, stades, nocturne…), des adversaires plus forts et de meilleures récompenses. Chaque étape a aussi son illustration d'arène sur l'accueil. Il y a aussi des objectifs à récupérer, un bonus quotidien avec série et un classement mondial.
 

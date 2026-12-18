@@ -6,16 +6,18 @@ import {
 } from '../data/players';
 import { ALL_OPPONENTS, STAGES, getOpponent } from '../data/world';
 import { applyLeague } from './league';
+import { applyCup } from './cup';
 import { REAL_PLAYERS, isReal, realize } from '../data/realPlayers';
 import { chemistry } from './chemistry';
 import { evaluateChallenges } from './challenges';
 import { awardChest, chestSlots } from './chests';
+import { talentMods } from './talents';
 
 // ---------------- Ratings ----------------
 /** Team power: average overall of the starters plus the nations bonus. */
 export function teamRating(players: Player[] = lineupPlayers()): number {
   if (!players.length) return 0;
-  return Math.round(players.reduce((a, p) => a + playerOverall(p), 0) / players.length) + chemistry(players).bonus;
+  return Math.round(players.reduce((a, p) => a + playerOverall(p), 0) / players.length + talentMods(players).overall) + chemistry(players).bonus;
 }
 
 /** Adds real players to the album (first time they join the club). */
@@ -90,6 +92,7 @@ export interface RewardSummary {
   chestsFull: boolean;
   clubLevel: { level: number; reward: number } | null;
   league: import('./league').LeagueOutcome | null;
+  cup: import('./cup').CupOutcome | null;
 }
 
 export function starsFor(gf: number, ga: number): number {
@@ -105,7 +108,8 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   const s = getState();
   const prevRecord = s.records[op.id];
   const isLeague = !!op.league;
-  const firstWin = !isLeague && outcome === 'win' && !(prevRecord?.wins > 0);
+  const isCup = op.cup !== undefined;
+  const firstWin = !isLeague && !isCup && outcome === 'win' && !(prevRecord?.wins > 0);
   const stars = r.forfeit ? 0 : starsFor(r.goalsFor, r.goalsAgainst);
 
   const breakdown: { label: string; value: number }[] = [];
@@ -131,6 +135,7 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   let chestsFull = false;
   let clubLevel: RewardSummary['clubLevel'] = null;
   let league: RewardSummary['league'] = null;
+  let cup: RewardSummary['cup'] = null;
   const levelBefore = clubLevelInfo(s.clubXp).level;
 
   update((st) => {
@@ -142,7 +147,7 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
     st.clubXp += clubXp;
     const lvAfter = clubLevelInfo(st.clubXp).level;
     if (lvAfter > levelBefore) {
-      const reward = 100 * lvAfter + STAGES[op.stageIndex].coinBase * 2;
+      const reward = 100 * lvAfter + STAGES[currentStageIndex(st)].coinBase * 2;
       st.coins += reward;
       clubLevel = { level: lvAfter, reward };
     }
@@ -159,6 +164,8 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
     else st.stats.losses++;
     if (isLeague) {
       league = applyLeague(st, r.forfeit ? 'loss' : outcome, op.rating);
+    } else if (isCup) {
+      cup = applyCup(st, r.forfeit ? 'loss' : outcome, op.cup!);
     } else {
       const rec = st.records[op.id] ?? { opponentId: op.id, stars: 0, wins: 0, played: 0 };
       rec.played++;
@@ -195,8 +202,8 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   });
 
   return {
-    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars, streak, challenges, chest, chestsFull, clubLevel, league,
-    newStars: !isLeague && stars > (prevRecord?.stars ?? 0), firstWin, levelUps, unlocked, trophy,
+    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars, streak, challenges, chest, chestsFull, clubLevel, league, cup,
+    newStars: !isLeague && !isCup && stars > (prevRecord?.stars ?? 0), firstWin, levelUps, unlocked, trophy,
   };
 }
 

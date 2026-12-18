@@ -73,12 +73,15 @@ export const STAGES: StageDef[] = SEEDS.map((s, si) => ({
 
 export const ALL_OPPONENTS: OpponentDef[] = STAGES.flatMap((s) => s.opponents);
 
-let dynamic: ((id: string) => OpponentDef | undefined) | null = null;
-/** Lets the league mode resolve its generated opponents. */
-export function setDynamicOpponents(fn: (id: string) => OpponentDef | undefined): void { dynamic = fn; }
+const dynamic: ((id: string) => OpponentDef | undefined)[] = [];
+/** Lets the league and cup modes resolve their generated opponents. */
+export function setDynamicOpponents(fn: (id: string) => OpponentDef | undefined): void { dynamic.push(fn); }
 
 export function getOpponent(id: string): OpponentDef | undefined {
-  return ALL_OPPONENTS.find((o) => o.id === id) ?? dynamic?.(id);
+  const fixed = ALL_OPPONENTS.find((o) => o.id === id);
+  if (fixed) return fixed;
+  for (const fn of dynamic) { const o = fn(id); if (o) return o; }
+  return undefined;
 }
 
 export const LINEUP_SLOTS: Position[] = ['GK', 'DEF', 'DEF', 'MID', 'ATT'];

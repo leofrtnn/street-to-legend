@@ -1,3 +1,5 @@
+import { CUP_ROUNDS, cupOpponent } from '../../core/cup';
+import { CUP_ICON } from '../cup';
 import { leagueOpponent } from '../../core/league';
 import { TROPHY, badgeFor } from '../league';
 import type { RewardSummary } from '../../core/progression';
@@ -15,7 +17,8 @@ import { playMatch } from '../match';
 
 export function renderResult(opId: string, gf: number, ga: number, r: RewardSummary, mvp: Player | null = null): void {
   const op = getOpponent(opId)!;
-  const next = op.league ? leagueOpponent() : nextOpponent();
+  const cp = r.cup;
+  const next = op.league ? leagueOpponent() : cp ? (cp.advanced ? cupOpponent() : op) : nextOpponent();
   const lg = r.league;
   const label = r.outcome === 'win' ? 'Victoire' : r.outcome === 'draw' ? 'Match nul' : 'Défaite';
   const canUpgrade = upgradeOptions().length;
@@ -29,6 +32,8 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       </div>
       ${lg ? `<div class="tro-delta ${lg.delta >= 0 ? 'up' : 'down'}">${TROPHY}<span data-td>${lg.delta >= 0 ? '+' : ''}0</span></div>
       <div class="t-small">${esc(lg.division.name)} · <b data-tt>${lg.trophies - lg.delta}</b> trophées</div>`
+      : cp ? `<div class="cup-stage ${cp.champion ? 'win' : cp.advanced ? 'up' : 'out'}">${CUP_ICON}<span>${cp.champion ? 'Vainqueur !' : cp.advanced ? `En ${CUP_ROUNDS[cp.round + 1].toLowerCase()}` : 'Éliminé'}</span></div>
+      <div class="t-small">Tournoi éclair${cp.penalties ? ` · ${cp.advanced || cp.champion ? 'gagné' : 'perdu'} aux tirs au but` : ''}</div>`
       : `<div class="big-stars">${[0, 1, 2].map((i) => starSvg(i < r.stars, 0.5 + i * 0.22)).join('')}</div>
       <div class="t-small">${r.stars > 0 ? (r.newStars ? 'Nouveau record d\'étoiles' : '') : r.outcome === 'win' ? '' : 'Gagne pour décrocher des étoiles'}</div>`}
     </div>
@@ -41,6 +46,9 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       <div class="total">${coin()} <span data-total>+0</span></div>
     </div>
 
+    ${cp ? (cp.champion ? `<div class="news sun cup-news">${CUP_ICON}<span><b>Vainqueur du tournoi éclair !</b><small>+${cp.prize!.coins} pièces${cp.prize!.chest ? ` · ${CHESTS[cp.prize!.chest].label}${cp.prize!.chestGiven ? '' : ' (coffres pleins : pièces à la place)'}` : ''}</small></span></div>`
+      : cp.advanced ? `<div class="news grass">${ICON.arrow} <span>Qualifié pour la ${CUP_ROUNDS[cp.round + 1].toLowerCase()}${cp.penalties ? ' aux tirs au but' : ''} !<small>Continue pour remporter le tournoi</small></span></div>`
+      : `<div class="news coral">${ICON.lock} <span>Éliminé en ${CUP_ROUNDS[cp.round].toLowerCase()}${cp.penalties ? ' aux tirs au but' : ''}<small>Prime : +${cp.prize!.coins} pièces${cp.prize!.chest ? ` · ${CHESTS[cp.prize!.chest].label}` : ''}</small></span></div>`) : ''}
     ${lg && lg.roadReady ? `<div class="news sun">${TROPHY} <span>${lg.roadReady} récompense${lg.roadReady > 1 ? 's' : ''} de la route des trophées<small>À récupérer dans Progression · Ligue</small></span></div>` : ''}
     ${r.chest ? `<div class="news chest-news" style="--cc:${CHESTS[r.chest].color}"><div class="mini-chest">${chestSvg(CHESTS[r.chest].color, CHESTS[r.chest].dark)}</div><span><b>${CHESTS[r.chest].label} gagné !</b><small>Débloque-le depuis l'accueil</small></span></div>`
       : r.chestsFull && r.outcome === 'win' ? `<div class="news">${ICON.lock} <span>Emplacements de coffres pleins<small>Ouvre un coffre pour en gagner d'autres</small></span></div>` : ''}
@@ -52,7 +60,10 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       : r.levelUps.length > 1 ? `<div class="news grass">${ICON.bolt} <span>${r.levelUps.length} joueurs montent de niveau · +${TRAIN_POINTS_PER_LEVEL} pts chacun<small>${r.levelUps.map((l) => esc(l.name.split(' ').slice(-1)[0])).join(', ')}</small></span></div>` : ''}
 
     <div class="col mt24">
-      ${op.league
+      ${cp?.advanced
+        ? `<button class="btn coral big block" data-next>${ICON.play} ${CUP_ROUNDS[cp.round + 1]}</button>`
+        : cp ? `<button class="btn coral big block" data-home2>${ICON.home} Retour à l'accueil</button>`
+        : op.league
         ? `<button class="btn coral big block" data-next>${ICON.play} Match de Ligue suivant</button>`
         : r.outcome === 'win' && next.id !== op.id
         ? `<button class="btn coral big block" data-next>${ICON.play} ${esc(next.name)}</button>`
@@ -74,6 +85,7 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
     countUp(el.querySelector('[data-total]') as HTMLElement, 0, r.coins, 900, (n) => `+${n}`);
     if (r.coins > 0) setTimeout(() => sfx.coin(), 900);
   }, 700);
+  if (cp?.champion) setTimeout(() => confetti(200, 0.5), 1200);
   if (r.outcome === 'win') {
     setTimeout(() => confetti(r.stars >= 3 ? 160 : 100, 0.25), 350);
     if (r.trophy) setTimeout(() => confetti(140, 0.5), 1400);
@@ -120,5 +132,6 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
   el.querySelector('[data-next]')?.addEventListener('click', () => { close(); playMatch(next.id); });
   el.querySelector('[data-retry]')?.addEventListener('click', () => { close(); playMatch(op.id); });
   el.querySelector('[data-train]')!.addEventListener('click', () => { close(); goTab({ name: 'home' }); go({ name: 'training' }); });
+  el.querySelector('[data-home2]')?.addEventListener('click', () => { close(); goTab({ name: 'home' }); });
   el.querySelector('[data-home]')!.addEventListener('click', () => { close(); goTab({ name: 'home' }); });
 }

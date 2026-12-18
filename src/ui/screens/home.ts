@@ -1,3 +1,4 @@
+import { cupBanner, bindCupBanner } from '../cup';
 import { registerScreen } from '../app';
 import { ICON, card, coin, coins, crest, esc, myCrest, ring, toast, confetti, flyCoins } from '../components';
 import { chestRow, bindChests } from '../chests';
@@ -61,6 +62,7 @@ registerScreen('home', (ctx) => {
     </section>
 
     ${campaignDone ? '' : leagueBanner()}
+    ${cupBanner()}
 
     <div class="sec"><h2 class="t-h2">Coffres</h2><span class="t-label">Gagne des matchs pour en obtenir</span></div>
     ${chestRow()}
@@ -111,6 +113,7 @@ registerScreen('home', (ctx) => {
   });
   bindChests(ctx.root, ctx);
   bindLeagueBanner(ctx.root);
+  bindCupBanner(ctx.root, ctx);
   ctx.root.querySelector('[data-play]')!.addEventListener('click', () => { sfx.click(); openPrematch(op.id); });
   ctx.root.querySelector('[data-go-train]')!.addEventListener('click', () => ctx.go({ name: 'training' }));
   ctx.root.querySelector('[data-go-goals]')!.addEventListener('click', () => ctx.go({ name: 'progress', tab: 'goals' }));

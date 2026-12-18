@@ -6,6 +6,7 @@
 import type { Player } from './types';
 import { playerOverall, type Rng } from '../data/players';
 import { chemistry, TACTICS, type Tactic } from './chemistry';
+import { talentMods } from './talents';
 
 export type SimKind = 'goal' | 'save' | 'miss' | 'post' | 'card' | 'half' | 'end';
 
@@ -75,14 +76,22 @@ export function simulateMatch(home: Player[], away: Player[], rng: Rng, tactic: 
   H.overall += chemistry(home).bonus;
   const T = TACTICS[tactic];
   const A = side(away);
+  const HT = talentMods(home);
+  const AT = talentMods(away);
+  H.overall += HT.overall;
+  A.overall += AT.overall;
   // Overall gap drives the expected goals; the profile (attack vs defence,
   // passing, keeper) nudges it so upgrades of every stat matter.
   const gap = (H.overall - A.overall) / 10;
   const edge = (x: number, y: number) => (x - y) / Math.max(20, x + y);
   const lh = 1.42 * Math.exp(0.42 * gap + 0.9 * edge(H.attack, A.defense) - 0.5 * edge(A.keeper, H.attack));
   const la = 1.24 * Math.exp(-0.42 * gap + 0.9 * edge(A.attack, H.defense) - 0.5 * edge(H.keeper, A.attack));
-  const goals: [number, number] = [poisson(rng, Math.min(lh * T.forMult, 5.5)), poisson(rng, Math.min(la * T.againstMult, 5.5))];
-  const possession = Math.max(0.25, Math.min(0.75, 0.5 + 0.9 * edge(H.build, A.build) + gap * 0.04));
+  const goals: [number, number] = [
+    poisson(rng, Math.min(lh * T.forMult * HT.forMult * AT.againstMult, 5.5)),
+    poisson(rng, Math.min(la * T.againstMult * AT.forMult * HT.againstMult, 5.5)),
+  ];
+  const possession = Math.max(0.25, Math.min(0.75, 0.5 + 0.9 * edge(H.build, A.build) + gap * 0.04 + HT.possession - AT.possession));
+  const mods = [HT, AT];
 
   const events: SimEvent[] = [];
   const usedMinutes = new Set<number>();
@@ -100,9 +109,9 @@ export function simulateMatch(home: Player[], away: Player[], rng: Rng, tactic: 
     const s = sides[t];
     const opp = sides[1 - t];
     for (let g = 0; g < goals[t]; g++) {
-      const scorer = weighted(rng, s.players, (p) => SCORE_W[p.pos] * (p.stats.shot + 10));
+      const scorer = weighted(rng, s.players, (p) => SCORE_W[p.pos] * (p.stats.shot + 10) * (mods[t].scorer.get(p) ?? 1));
       const mates = s.players.filter((p) => p !== scorer);
-      const assist = rng() < 0.75 ? weighted(rng, mates, (p) => ASSIST_W[p.pos] * (p.stats.pass + 10)) : undefined;
+      const assist = rng() < 0.75 ? weighted(rng, mates, (p) => ASSIST_W[p.pos] * (p.stats.pass + 10) * (mods[t].assist.get(p) ?? 1)) : undefined;
       events.push({ minute: minute(), team: t, kind: 'goal', player: scorer, assist });
     }
     // Chances that did not go in: more for the stronger, more possessive side.
