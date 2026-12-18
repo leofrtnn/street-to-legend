@@ -5,6 +5,7 @@ import {
   MAX_LEVEL, RARITY_INFO, createPlayer, mulberry32, randomName, playerOverall, upgradeCost, xpForLevel,
 } from '../data/players';
 import { ALL_OPPONENTS, STAGES, getOpponent } from '../data/world';
+import { applyLeague } from './league';
 import { REAL_PLAYERS, isReal, realize } from '../data/realPlayers';
 import { chemistry } from './chemistry';
 import { evaluateChallenges } from './challenges';
@@ -88,6 +89,7 @@ export interface RewardSummary {
   chest: import('./chests').ChestKind | null;
   chestsFull: boolean;
   clubLevel: { level: number; reward: number } | null;
+  league: import('./league').LeagueOutcome | null;
 }
 
 export function starsFor(gf: number, ga: number): number {
@@ -102,7 +104,8 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   const outcome: RewardSummary['outcome'] = r.goalsFor > r.goalsAgainst ? 'win' : r.goalsFor === r.goalsAgainst ? 'draw' : 'loss';
   const s = getState();
   const prevRecord = s.records[op.id];
-  const firstWin = outcome === 'win' && !(prevRecord?.wins > 0);
+  const isLeague = !!op.league;
+  const firstWin = !isLeague && outcome === 'win' && !(prevRecord?.wins > 0);
   const stars = r.forfeit ? 0 : starsFor(r.goalsFor, r.goalsAgainst);
 
   const breakdown: { label: string; value: number }[] = [];
@@ -127,6 +130,7 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   let chest: RewardSummary['chest'] = null;
   let chestsFull = false;
   let clubLevel: RewardSummary['clubLevel'] = null;
+  let league: RewardSummary['league'] = null;
   const levelBefore = clubLevelInfo(s.clubXp).level;
 
   update((st) => {
@@ -153,11 +157,15 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
     if (outcome === 'win') st.stats.wins++;
     else if (outcome === 'draw') st.stats.draws++;
     else st.stats.losses++;
-    const rec = st.records[op.id] ?? { opponentId: op.id, stars: 0, wins: 0, played: 0 };
-    rec.played++;
-    if (outcome === 'win') rec.wins++;
-    rec.stars = Math.max(rec.stars, stars);
-    st.records[op.id] = rec;
+    if (isLeague) {
+      league = applyLeague(st, r.forfeit ? 'loss' : outcome, op.rating);
+    } else {
+      const rec = st.records[op.id] ?? { opponentId: op.id, stars: 0, wins: 0, played: 0 };
+      rec.played++;
+      if (outcome === 'win') rec.wins++;
+      rec.stars = Math.max(rec.stars, stars);
+      st.records[op.id] = rec;
+    }
 
     // Substitutes train too: half the experience.
     for (const p of st.squad) {
@@ -187,8 +195,8 @@ export function applyMatchResult(r: MatchResult): RewardSummary {
   });
 
   return {
-    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars, streak, challenges, chest, chestsFull, clubLevel,
-    newStars: stars > (prevRecord?.stars ?? 0), firstWin, levelUps, unlocked, trophy,
+    outcome, coins, coinsBreakdown: breakdown, clubXp, playerXp, stars, streak, challenges, chest, chestsFull, clubLevel, league,
+    newStars: !isLeague && stars > (prevRecord?.stars ?? 0), firstWin, levelUps, unlocked, trophy,
   };
 }
 
@@ -419,6 +427,7 @@ export function allMissions(s: GameState = getState()): Mission[] {
     ...tiered('troph', (n) => `Remporter ${n} trophée${n > 1 ? 's' : ''}`, s.stats.trophies, [1, 3, 6], [300, 1500, 5000]),
     ...tiered('rating', (n) => `Atteindre une note d'équipe de ${n}`, bestRating, [30, 45, 60, 75, 90], [100, 300, 800, 2000, 5000]),
     ...tiered('album', (n) => `Découvrir ${n} joueurs dans l'album`, (s.album ?? []).length, ALBUM_STEPS, ALBUM_REWARDS),
+    ...tiered('league', (n) => `Atteindre ${n} trophées en Ligue`, s.league?.best ?? 0, [100, 300, 800, 1500, 2400, 3500, 5000], [100, 250, 600, 1200, 2500, 4000, 8000]),
     ...tiered('streak', (n) => `Enchaîner ${n} victoires`, s.bestStreak ?? 0, [3, 5, 10], [150, 500, 2000]),
   ];
 }

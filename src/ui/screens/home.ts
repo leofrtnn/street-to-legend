@@ -6,7 +6,9 @@ import { getState, update } from '../../core/state';
 import {
   claimDaily, claimMission, dailyAmount, dailyAvailable, nearestMissions, nextOpponent, teamRating, upgradeOptions,
 } from '../../core/progression';
-import { STAGES } from '../../data/world';
+import { ALL_OPPONENTS, STAGES } from '../../data/world';
+import { leagueOpponent, leagueState, divisionOf } from '../../core/league';
+import { leagueBanner, bindLeagueBanner } from '../league';
 import { chemistry } from '../../core/chemistry';
 import { lineupPlayers } from '../../core/state';
 import { sfx } from '../../game/sound';
@@ -17,7 +19,8 @@ import { openPack } from './collection';
 
 registerScreen('home', (ctx) => {
   const s = getState();
-  const op = nextOpponent();
+  const campaignDone = (s.records[ALL_OPPONENTS[ALL_OPPONENTS.length - 1].id]?.wins ?? 0) > 0;
+  const op = campaignDone ? leagueOpponent() : nextOpponent();
   const stage = STAGES[op.stageIndex];
   const rating = teamRating();
   const chem = chemistry(lineupPlayers());
@@ -30,7 +33,7 @@ registerScreen('home', (ctx) => {
   const goals = nearestMissions(2);
   const gap = rating - op.rating;
   const verdict = gap >= 3 ? ['Favori', 'grass'] : gap >= -2 ? ['Serré', 'sky'] : gap >= -6 ? ['Difficile', 'sun'] : ['Très dur', 'coral'];
-  const nextReward = op.coins + (s.records[op.id]?.wins ? 0 : op.coins);
+  const nextReward = op.coins + (op.league || s.records[op.id]?.wins ? 0 : op.coins);
 
   ctx.root.innerHTML = `<div class="stagger">
     <div class="power mt8">
@@ -42,7 +45,7 @@ registerScreen('home', (ctx) => {
 
     <section class="hero mt16 st-${op.stageIndex}">
       ${arenaSvg(op.stageIndex)}<div class="stripes"></div>
-      <div class="kicker"><span>${esc(stage.name)} · ${op.boss ? 'Boss' : `Match ${op.index + 1}/4`}</span><span>${streak >= 2 ? `<span class="streak">${streak} victoires de suite</span>` : ''}</span></div>
+      <div class="kicker"><span>${op.league ? `Ligue · ${esc(divisionOf(leagueState(s).trophies).name)}` : `${esc(stage.name)} · ${op.boss ? 'Boss' : `Match ${op.index + 1}/4`}`}</span><span>${streak >= 2 ? `<span class="streak">${streak} victoires de suite</span>` : ''}</span></div>
       <div class="vs">
         <div class="side">${myCrest()}<span class="num">${rating}</span><b>${esc(s.club.name)}</b></div>
         <div class="vs-mid">VS</div>
@@ -51,11 +54,13 @@ registerScreen('home', (ctx) => {
       <div class="rewards">
         <span class="chip">${coins(nextReward)}</span>
         <span class="chip sky">+${op.xp} XP</span>
-        ${!s.records[op.id]?.wins ? '<span class="chip sun">Bonus 1re victoire</span>' : ''}
+        ${!op.league && !s.records[op.id]?.wins ? '<span class="chip sun">Bonus 1re victoire</span>' : ''}
         ${streak >= 1 ? `<span class="chip coral">Série +${Math.min(streak, 5) * 10} %</span>` : ''}
       </div>
       <button class="btn coral big block" data-play>${ICON.play} Jouer</button>
     </section>
+
+    ${campaignDone ? '' : leagueBanner()}
 
     <div class="sec"><h2 class="t-h2">Coffres</h2><span class="t-label">Gagne des matchs pour en obtenir</span></div>
     ${chestRow()}
@@ -105,6 +110,7 @@ registerScreen('home', (ctx) => {
     openPack(res, pack.color, PACKS.indexOf(pack), ctx);
   });
   bindChests(ctx.root, ctx);
+  bindLeagueBanner(ctx.root);
   ctx.root.querySelector('[data-play]')!.addEventListener('click', () => { sfx.click(); openPrematch(op.id); });
   ctx.root.querySelector('[data-go-train]')!.addEventListener('click', () => ctx.go({ name: 'training' }));
   ctx.root.querySelector('[data-go-goals]')!.addEventListener('click', () => ctx.go({ name: 'progress', tab: 'goals' }));

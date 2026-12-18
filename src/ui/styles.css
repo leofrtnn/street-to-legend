@@ -617,3 +617,82 @@ button.pc:active { transform: scale(0.96) rotate(-1deg); }
 #splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 300; transition: opacity 0.45s ease, transform 0.45s ease; }
 #splash.out { opacity: 0; transform: scale(1.06); pointer-events: none; }
 .ceremony .rays { left: 50%; top: 34%; margin: -260px 0 0 -260px; }
+
+/* ---------------- Ligue ---------------- */
+.tro { width: 1.1em; height: 1.1em; flex: none; vertical-align: -0.18em; }
+.div-badge { display: block; flex: none; filter: drop-shadow(0 3px 0 rgba(16, 41, 31, 0.18)); }
+
+.league-banner { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 10px 14px 10px 10px; border-radius: 22px; background: #fff; border: 2px solid var(--line, #E6DFD0); text-align: left; color: var(--ink); box-shadow: 0 4px 0 rgba(16, 41, 31, 0.07); transition: transform 0.12s; position: relative; overflow: hidden; }
+.league-banner::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--dc, var(--ink-3)); }
+.league-banner:active { transform: scale(0.98); }
+.league-banner .lb-t { font-family: var(--display); font-weight: 800; font-size: 22px; display: flex; align-items: center; gap: 6px; line-height: 1.1; }
+.league-banner .lb-t b { font-size: 26px; }
+.league-banner.locked { opacity: 0.85; }
+.league-banner.locked .div-badge { filter: grayscale(1) opacity(0.5); }
+.league-banner.locked .lb-t { font-size: 17px; font-family: var(--body, inherit); font-weight: 700; }
+.league-banner > svg:last-child { width: 22px; height: 22px; color: var(--ink-3); }
+
+.league-locked { padding: 28px 20px; }
+.league-locked .div-badge { margin: 0 auto; filter: grayscale(1) opacity(0.55); }
+
+.league-head { position: relative; text-align: center; border-radius: 28px; padding: 22px 18px 18px; color: #fff; background: var(--deep); border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink); overflow: hidden; isolation: isolate; }
+.league-head::before { content: ''; position: absolute; inset: -40%; z-index: -1; background: repeating-conic-gradient(from 0deg, #fff 0 10deg, transparent 10deg 20deg); opacity: 0.06; animation: spin 40s linear infinite; }
+.league-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; z-index: -1; background: linear-gradient(transparent, rgba(0, 0, 0, 0.18)); }
+.league-head .lh-badge { display: grid; place-items: center; animation: leagueIn 0.7s var(--ease) both; }
+.league-head .lh-div { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 40px; line-height: 0.95; text-transform: uppercase; color: var(--dc); text-shadow: 0 3px 0 var(--ink); }
+.league-head .lh-tro { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 34px; }
+.league-head .lh-tro .num { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 44px; line-height: 1; }
+.league-head .lh-bar { margin: 12px auto 6px; max-width: 280px; background: rgba(255, 255, 255, 0.18); }
+.league-head .lh-bar i { background: var(--dc); }
+.league-head .lh-sub { color: rgba(255, 255, 255, 0.85); }
+.league-head .lh-stats { display: flex; justify-content: center; gap: 18px; margin-top: 10px; font-size: 14px; color: rgba(255, 255, 255, 0.8); }
+.league-head .lh-stats b { color: #fff; font-family: var(--display); font-size: 20px; }
+
+.league-next .ln-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin: 10px 0 12px; }
+.league-next .side { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.league-next .side svg { width: 54px; height: 60px; }
+.league-next .side .num { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 30px; line-height: 1; }
+.league-next .ln-mid { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.league-next .ln-mid b { font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.05; text-transform: uppercase; }
+.league-next .chip .tro { width: 16px; height: 16px; }
+
+.road { position: relative; padding-left: 0; }
+.road::before { content: ''; position: absolute; left: 70px; top: 10px; bottom: 10px; width: 6px; border-radius: 3px; background: var(--paper-2); }
+.road-step { position: relative; display: grid; grid-template-columns: 58px 26px 1fr; align-items: center; gap: 10px; margin-bottom: 10px; }
+.road-step .rs-at { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-family: var(--display); font-weight: 800; font-size: 17px; color: var(--ink-2); }
+.road-step .rs-at .tro { width: 15px; height: 15px; }
+.road-step .rs-node { width: 18px; height: 18px; margin-left: 4px; border-radius: 50%; background: #fff; border: 3px solid var(--ink-3); z-index: 1; }
+.road-step .rs-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 64px; border-radius: 18px; background: #fff; border: 2px solid var(--paper-2); }
+.road-step .gt { font-weight: 700; font-size: 15px; line-height: 1.2; }
+.road-step .gs { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+.road-step .ri { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+.road-step .ri svg { width: 44px; height: 44px; }
+.road-step .ri.coins svg { width: 34px; height: 34px; }
+.road-step .ri.pk svg { width: 34px; height: 46px; }
+.road-step .ck { width: 30px; height: 30px; border-radius: 50%; background: var(--grass); color: #fff; display: grid; place-items: center; flex: none; }
+.road-step .ck svg { width: 18px; height: 18px; }
+.road-step.claimed .rs-node { background: var(--grass); border-color: var(--grass-d); }
+.road-step.claimed .rs-card { opacity: 0.6; }
+.road-step.ready .rs-node { background: var(--sun); border-color: var(--ink); animation: pulse 1.2s ease-in-out infinite; }
+.road-step.ready .rs-card { border-color: var(--sun); background: #FFF8E1; box-shadow: 0 4px 0 var(--sun-d); }
+.road-step.locked .rs-card { background: rgba(255, 255, 255, 0.55); }
+.road-step.locked .ri { filter: saturate(0.4); opacity: 0.75; }
+.road-step.gate .rs-node { width: 24px; height: 24px; margin-left: 1px; border-radius: 7px; transform: rotate(45deg); }
+.road-step.gate .rs-card { border-width: 3px; }
+.road-you { position: relative; display: flex; justify-content: flex-start; margin: 4px 0 12px 44px; z-index: 2; }
+.road-you span { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px; background: var(--coral); color: #fff; font-family: var(--display); font-weight: 800; font-size: 17px; border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
+
+.tro-delta { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 18px; border-radius: 999px; font-family: var(--display); font-weight: 900; font-style: italic; font-size: 38px; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); animation: leagueIn 0.6s var(--ease) 0.4s both; }
+.tro-delta .tro { width: 34px; height: 34px; }
+.tro-delta.up { background: #E3F4DF; color: var(--grass-d); }
+.tro-delta.down { background: #FFE5DE; color: var(--coral-d); }
+.promo .promo-badge { display: grid; place-items: center; margin: 10px 0 4px; animation: leagueIn 0.8s var(--ease) both; }
+@keyframes leagueIn { 0% { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.12) rotate(4deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { transform: scale(1.25); } }
+.seg4 button { font-size: 15px; letter-spacing: 0; padding: 0 2px; position: relative; }
+.seg .sb { position: absolute; top: -6px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--coral); color: #fff; font-style: normal; font-size: 12px; line-height: 20px; border: 2px solid var(--paper); }
+.cer-cards { display: flex; justify-content: center; gap: 12px; width: 100%; }
+.cer-cards .cer-card { flex: 0 1 46%; min-width: 0; }
+.cer-cards .cer-card .pc { --fs: 7.4px; }
+.cer-cards .cer-card .cer-name { font-size: 16px; text-align: center; line-height: 1.1; }

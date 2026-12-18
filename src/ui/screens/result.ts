@@ -1,3 +1,5 @@
+import { leagueOpponent } from '../../core/league';
+import { TROPHY, badgeFor } from '../league';
 import type { RewardSummary } from '../../core/progression';
 import type { Player } from '../../core/types';
 import { findPlayer } from '../../core/state';
@@ -13,7 +15,8 @@ import { playMatch } from '../match';
 
 export function renderResult(opId: string, gf: number, ga: number, r: RewardSummary, mvp: Player | null = null): void {
   const op = getOpponent(opId)!;
-  const next = nextOpponent();
+  const next = op.league ? leagueOpponent() : nextOpponent();
+  const lg = r.league;
   const label = r.outcome === 'win' ? 'Victoire' : r.outcome === 'draw' ? 'Match nul' : 'Défaite';
   const canUpgrade = upgradeOptions().length;
   const el = document.createElement('div');
@@ -24,8 +27,10 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       <div class="scoreline">
         ${myCrest()}<span class="num" data-gf>0</span><span class="num" style="color:var(--ink-3)">–</span><span class="num" data-ga>0</span>${crest(op.name, op.color, op.color2)}
       </div>
-      <div class="big-stars">${[0, 1, 2].map((i) => starSvg(i < r.stars, 0.5 + i * 0.22)).join('')}</div>
-      <div class="t-small">${r.stars > 0 ? (r.newStars ? 'Nouveau record d\'étoiles' : '') : r.outcome === 'win' ? '' : 'Gagne pour décrocher des étoiles'}</div>
+      ${lg ? `<div class="tro-delta ${lg.delta >= 0 ? 'up' : 'down'}">${TROPHY}<span data-td>${lg.delta >= 0 ? '+' : ''}0</span></div>
+      <div class="t-small">${esc(lg.division.name)} · <b data-tt>${lg.trophies - lg.delta}</b> trophées</div>`
+      : `<div class="big-stars">${[0, 1, 2].map((i) => starSvg(i < r.stars, 0.5 + i * 0.22)).join('')}</div>
+      <div class="t-small">${r.stars > 0 ? (r.newStars ? 'Nouveau record d\'étoiles' : '') : r.outcome === 'win' ? '' : 'Gagne pour décrocher des étoiles'}</div>`}
     </div>
 
     ${mvp && findPlayer(mvp.id) ? `<div class="panel row mvp-panel" style="margin-bottom:14px">${head(findPlayer(mvp.id)!)}<div class="grow"><div class="t-label">Homme du match</div><div class="t-h2">${esc(mvp.name)}</div></div>${ICON.trophy}</div>` : ''}
@@ -36,6 +41,7 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       <div class="total">${coin()} <span data-total>+0</span></div>
     </div>
 
+    ${lg && lg.roadReady ? `<div class="news sun">${TROPHY} <span>${lg.roadReady} récompense${lg.roadReady > 1 ? 's' : ''} de la route des trophées<small>À récupérer dans Progression · Ligue</small></span></div>` : ''}
     ${r.chest ? `<div class="news chest-news" style="--cc:${CHESTS[r.chest].color}"><div class="mini-chest">${chestSvg(CHESTS[r.chest].color, CHESTS[r.chest].dark)}</div><span><b>${CHESTS[r.chest].label} gagné !</b><small>Débloque-le depuis l'accueil</small></span></div>`
       : r.chestsFull && r.outcome === 'win' ? `<div class="news">${ICON.lock} <span>Emplacements de coffres pleins<small>Ouvre un coffre pour en gagner d'autres</small></span></div>` : ''}
     ${r.challenges.map((c) => `<div class="news grass">${ICON.check} Défi réussi : ${esc(c.label)} · +${c.reward}</div>`).join('')}
@@ -46,7 +52,9 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
       : r.levelUps.length > 1 ? `<div class="news grass">${ICON.bolt} <span>${r.levelUps.length} joueurs montent de niveau · +${TRAIN_POINTS_PER_LEVEL} pts chacun<small>${r.levelUps.map((l) => esc(l.name.split(' ').slice(-1)[0])).join(', ')}</small></span></div>` : ''}
 
     <div class="col mt24">
-      ${r.outcome === 'win' && next.id !== op.id
+      ${op.league
+        ? `<button class="btn coral big block" data-next>${ICON.play} Match de Ligue suivant</button>`
+        : r.outcome === 'win' && next.id !== op.id
         ? `<button class="btn coral big block" data-next>${ICON.play} ${esc(next.name)}</button>`
         : `<button class="btn coral big block" data-retry>${ICON.play} Rejouer</button>`}
       <div class="row">
@@ -71,10 +79,31 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
     if (r.trophy) setTimeout(() => confetti(140, 0.5), 1400);
   }
 
+  if (lg) {
+    setTimeout(() => {
+      countUp(el.querySelector('[data-td]') as HTMLElement, 0, lg.delta, 800, (n) => `${n >= 0 ? '+' : ''}${n}`);
+      countUp(el.querySelector('[data-tt]') as HTMLElement, lg.trophies - lg.delta, lg.trophies, 800, String);
+    }, 600);
+  }
+  const showPromo = () => {
+    if (!lg?.promoted) return;
+    const d = lg.promoted;
+    setTimeout(() => {
+      sfx.win();
+      confetti(180, 0.3);
+      sheet(`<div class="lvlup center promo">
+        <div class="t-label" style="color:var(--grass-d)">Nouvelle division</div>
+        <div class="promo-badge">${badgeFor(d, 150)}</div>
+        <h2 class="t-title">${esc(d.name)} !</h2>
+        <p class="t-body">Les adversaires sont plus forts, les récompenses aussi.</p>
+        <button class="btn grass big block mt16" data-close>Continuer</button></div>`, { center: true });
+    }, 250);
+  };
+  if (!r.clubLevel) setTimeout(showPromo, 1450);
   if (r.clubLevel) {
     const lv = r.clubLevel;
     setTimeout(() => {
-      if (!el.isConnected) return;
+      if (!el.isConnected) { showPromo(); return; }
       sfx.win();
       confetti(160, 0.3);
       const m = sheet(`<div class="lvlup center">
@@ -83,7 +112,7 @@ export function renderResult(opId: string, gf: number, ga: number, r: RewardSumm
         <h2 class="t-title">Niveau ${lv.level} !</h2>
         <p class="t-body">Ton club grandit. Récompense :</p>
         <div class="cer-item coins" style="justify-content:center">${coin()}<b>+${lv.reward}</b></div>
-        <button class="btn grass big block mt16" data-close>Continuer</button></div>`, { center: true });
+        <button class="btn grass big block mt16" data-close>Continuer</button></div>`, { center: true, onClose: showPromo });
       void m;
     }, 1700);
   }

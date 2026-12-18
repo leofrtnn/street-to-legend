@@ -74,6 +74,7 @@ export interface GameState {
   album?: string[]; // names of every real player ever owned
   albumClaimed?: number[];
   chests?: (import('./chests').Chest | null)[];
+  league?: { trophies: number; best: number; claimed: number[]; seed: number; played: number; wins: number };
   challenges?: { day: string; list: import('./challenges').Challenge[]; packClaimed: boolean };
 }
 
@@ -89,6 +90,7 @@ export interface OpponentDef {
   coins: number;
   xp: number;
   duration: number; // seconds
+  league?: boolean;
 }
 
 export interface StageDef {

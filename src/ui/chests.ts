@@ -142,10 +142,12 @@ function ceremony(c: Chest, pay: boolean, ctx: ScreenCtx): void {
   });
   for (const p of res.cards) {
     steps.push(() => {
+      let wrapCards = rw.querySelector('.cer-cards') as HTMLElement | null;
+      if (!wrapCards) { wrapCards = document.createElement('div'); wrapCards.className = 'cer-cards'; rw.appendChild(wrapCards); }
       const row = document.createElement('div');
       row.className = 'cer-card';
       row.innerHTML = card(p, { size: 'md' }) + `<div class="cer-name">${esc(p.name)}</div>`;
-      rw.appendChild(row);
+      wrapCards.appendChild(row);
       sfx.reveal(['common', 'rare', 'epic', 'legendary'].indexOf(p.rarity));
       if (p.rarity === 'legendary' || p.rarity === 'epic') confetti(100, 0.45);
     });

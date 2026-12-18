@@ -9,8 +9,10 @@ import { RANKING_CLUBS, STAGES } from '../../data/world';
 import { playerOverall } from '../../data/players';
 import { sfx } from '../../game/sound';
 import { openPrematch } from './prematch';
+import { renderLeagueTab } from '../league';
+import { roadReady } from '../../core/league';
 
-let tab: 'path' | 'goals' | 'rank' = 'path';
+let tab: 'path' | 'league' | 'goals' | 'rank' = 'path';
 const STAGE_COLORS = ['#E9E0CB', '#BDE5A8', '#9ED8F5', '#FFCB3D', '#FF8463', '#2F9E44'];
 
 registerScreen('progress', (ctx, route) => {
@@ -19,9 +21,10 @@ registerScreen('progress', (ctx, route) => {
   const readyGoals = visibleMissions().filter((m) => m.progress >= m.goal).length + (dailyAvailable() ? 1 : 0);
   ctx.root.innerHTML = `
     <h1 class="t-title">Progression</h1>
-    <div class="seg">
+    <div class="seg seg4">
       <button class="${tab === 'path' ? 'on' : ''}" data-t="path">Parcours</button>
-      <button class="${tab === 'goals' ? 'on' : ''}" data-t="goals">Objectifs${readyGoals ? ` · ${readyGoals}` : ''}</button>
+      <button class="${tab === 'league' ? 'on' : ''}" data-t="league">Ligue${roadReady().length ? `<i class="sb">${roadReady().length}</i>` : ''}</button>
+      <button class="${tab === 'goals' ? 'on' : ''}" data-t="goals">Objectifs${readyGoals ? `<i class="sb">${readyGoals}</i>` : ''}</button>
       <button class="${tab === 'rank' ? 'on' : ''}" data-t="rank">Classement</button>
     </div>
     <div data-body></div>`;
@@ -57,6 +60,8 @@ registerScreen('progress', (ctx, route) => {
     const el = body.querySelector(`#st-${STAGES[next.stageIndex].id}`) as HTMLElement | null;
     if (el && next.stageIndex > 0 && !(route.name === 'progress' && route.tab)) requestAnimationFrame(() => { ctx.root.scrollTop = el.offsetTop - 12; });
   }
+
+  if (tab === 'league') renderLeagueTab(body, ctx);
 
   if (tab === 'goals') {
     const done = s.claimedMissions.length;

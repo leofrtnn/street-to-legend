@@ -270,3 +270,26 @@ export function arenaSvg(stage: number): string {
   ];
   return `<svg class="arena" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">${scenes[Math.max(0, Math.min(5, stage))]}</svg>`;
 }
+
+/** League division badge: a shield in the division colours, with stars for rank. */
+export function divisionBadge(color: string, dark: string, rank: number, size = 64): string {
+  const stars = Math.max(0, Math.min(6, rank));
+  const starPath = (cx: number, cy: number, r: number) => {
+    const pts: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 ? r * 0.45 : r;
+      pts.push(`${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`);
+    }
+    return `<polygon points="${pts.join(' ')}" fill="#fff" stroke="#10291F" stroke-width="1.6" stroke-linejoin="round"/>`;
+  };
+  const row = Array.from({ length: stars }, (_, i) => starPath(50 - (stars - 1) * 6.5 + i * 13, 106, 6)).join('');
+  return `<svg class="div-badge" width="${size}" height="${Math.round(size * 1.14)}" viewBox="0 0 100 114" aria-hidden="true">
+    <path d="M50 6 L86 18 V48 C86 72 70 86 50 94 C30 86 14 72 14 48 V18 Z" fill="${dark}" stroke="#10291F" stroke-width="4" stroke-linejoin="round" transform="translate(0 3)"/>
+    <path d="M50 6 L86 18 V48 C86 72 70 86 50 94 C30 86 14 72 14 48 V18 Z" fill="${color}" stroke="#10291F" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M50 14 L78 23 V47 C78 66 66 77 50 84 Z" fill="#fff" opacity="0.22"/>
+    <path d="M36 34 h28 v8 c0 9-6 15-14 15 s-14-6-14-15z M30 36 h6 v6 c-4 0-6-2-6-6z M70 36 h-6 v6 c4 0 6-2 6-6z" fill="#fff" stroke="#10291F" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M46 57 h8 v6 h6 v5 h-20 v-5 h6z" fill="#fff" stroke="#10291F" stroke-width="3" stroke-linejoin="round"/>
+    ${row}
+  </svg>`;
+}

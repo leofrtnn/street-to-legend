@@ -1,5 +1,6 @@
 import { getState, subscribe, update, resetSave } from '../core/state';
 import { claimableCount, clubLevelInfo } from '../core/progression';
+import { roadReady } from '../core/league';
 import { ICON, coin, countUp, esc, fmt, haptic, myCrest, sheet, toast, confirmDialog } from './components';
 import { sfx, setSoundEnabled } from '../game/sound';
 
@@ -9,7 +10,7 @@ export type Route =
   | { name: 'player'; id: string }
   | { name: 'training'; id?: string }
   | { name: 'collection'; tab?: 'cards' | 'album' | 'market' | 'packs' }
-  | { name: 'progress'; tab?: 'path' | 'goals' | 'rank'; focus?: string }
+  | { name: 'progress'; tab?: 'path' | 'league' | 'goals' | 'rank'; focus?: string }
   | { name: 'onboarding' };
 
 export interface ScreenCtx {
@@ -125,12 +126,12 @@ function updateHeader(): void {
   const lb = appEl.querySelector('[data-h="lvlbar"]') as HTMLElement | null;
   if (lb) lb.style.width = `${(lvl.cur / lvl.need) * 100}%`;
   const dot = appEl.querySelector('[data-h="dot"]') as HTMLElement | null;
-  const n = claimableCount();
+  const n = claimableCount() + roadReady().length;
   if (dot) { dot.textContent = String(n); dot.style.display = n > 0 ? '' : 'none'; }
 }
 
 function nav(active: string): string {
-  const n = claimableCount();
+  const n = claimableCount() + roadReady().length;
   return `<nav class="nav">${TABS.map(([id, label, icon]) => `<button class="tab ${active === id ? 'on' : ''}" data-tab="${id}">
       ${icon}<span>${label}</span>
       ${id === 'progress' ? `<span class="dot" data-h="dot" style="${n > 0 ? '' : 'display:none'}">${n}</span>` : ''}

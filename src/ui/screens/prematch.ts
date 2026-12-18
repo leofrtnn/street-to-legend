@@ -1,3 +1,5 @@
+import { divisionOf, leagueState, trophyDelta } from '../../core/league';
+import { TROPHY } from '../league';
 import { ICON, coins, crest, esc, myCrest, sheet } from '../components';
 import { getState, lineupPlayers } from '../../core/state';
 import { teamRating } from '../../core/progression';
@@ -16,11 +18,11 @@ export function openPrematch(opId: string): void {
   const mine = lineupPlayers();
   const theirs = opponentSquad(op);
   const rating = teamRating();
-  const firstWin = !s.records[op.id]?.wins;
+  const firstWin = !op.league && !s.records[op.id]?.wins;
   const rookie = s.stats.wins + s.stats.draws + s.stats.losses < 2;
 
   const m = sheet(`
-    <div class="t-label" style="color:var(--grass-d)">${esc(stage.name)}${op.boss ? ' · Boss' : ''}</div>
+    <div class="t-label" style="color:var(--grass-d)">${op.league ? `Ligue · ${esc(divisionOf(leagueState(s).trophies).name)}` : `${esc(stage.name)}${op.boss ? ' · Boss' : ''}`}</div>
     <h2 class="t-title">${esc(op.name)}</h2>
     <div class="duel">
       <div class="side">${myCrest()}<span class="num">${rating}</span></div>
@@ -46,13 +48,14 @@ export function openPrematch(opId: string): void {
       <span class="chip">${coins(op.coins)} victoire</span>
       ${firstWin ? `<span class="chip sun">+${op.coins} 1re victoire</span>` : ''}
       <span class="chip sky">+${op.xp} XP</span>
+      ${op.league ? `<span class="chip grass">${TROPHY} +${trophyDelta('win', rating, op.rating)}</span><span class="chip coral">${TROPHY} ${trophyDelta('loss', rating, op.rating)}</span>` : ''}
     </div>
     ${rookie && s.settings.manualPlay ? `<div class="panel mt16"><div class="t-label" style="margin-bottom:10px">Commandes</div><div class="howto">
       <span class="k" style="background:var(--paper-2)">Pouce gauche</span><span>Glisse pour courir</span>
       <span class="k" style="background:var(--coral);color:#fff">Tir</span><span>Frappe. Oriente le pouce pour viser un côté.</span>
       <span class="k" style="background:var(--grass);color:#fff">Passe</span><span>Vers le coéquipier entouré de bleu</span>
       <span class="k" style="background:var(--paper-2)">Sans ballon</span><span>Tacle et Changer de joueur</span>
-    </div></div>` : `<p class="t-small mt12">Gagne par 1, 2 ou 3 buts d'écart pour 1 à 3 étoiles.</p>`}
+    </div></div>` : op.league ? `<p class="t-small mt12">Victoire : des trophées et un coffre. Défaite : quelques trophées en moins.</p>` : `<p class="t-small mt12">Gagne par 1, 2 ou 3 buts d'écart pour 1 à 3 étoiles.</p>`}
     <div class="sticky-actions"><button class="btn" data-close>Retour</button><button class="btn coral big" data-kickoff style="flex:2">${ICON.play} ${s.settings.manualPlay ? 'Coup d\'envoi' : 'Jouer'}</button></div>
   `);
   m.el.querySelectorAll<HTMLElement>('[data-tac]').forEach((b) => b.addEventListener('click', () => {

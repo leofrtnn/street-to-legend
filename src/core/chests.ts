@@ -25,12 +25,12 @@ export function chestSlots(s: GameState = getState()): (Chest | null)[] {
 }
 
 /** Rolls a chest after a win; null when every slot is taken. */
-export function awardChest(st: GameState, boss: boolean): Chest | null {
+export function awardChest(st: GameState, boss: boolean, forced?: ChestKind): Chest | null {
   const slots = chestSlots(st);
   const free = slots.findIndex((c) => !c);
   if (free < 0) return null;
   const r = Math.random();
-  const kind: ChestKind = boss ? (r < 0.25 ? 'legend' : 'gold') : r < 0.02 ? 'legend' : r < 0.12 ? 'gold' : r < 0.4 ? 'silver' : 'bronze';
+  const kind: ChestKind = forced ? forced : boss ? (r < 0.25 ? 'legend' : 'gold') : r < 0.02 ? 'legend' : r < 0.12 ? 'gold' : r < 0.4 ? 'silver' : 'bronze';
   const chest: Chest = { id: `c${Date.now().toString(36)}${Math.floor(r * 1000)}`, kind, unlockAt: null };
   slots[free] = chest;
   st.chests = slots;
